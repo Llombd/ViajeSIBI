@@ -50,8 +50,8 @@ class TestRevisionBusqueda(unittest.TestCase):
     def test_sin_hotel_conserva_el_precio_del_vuelo_sin_inventar_total(self):
         consultar = Mock(side_effect=[
             {"best_flights": [{"departure_token": "ida", "flights": [
-                {"arrival_airport": {"time": "2027-02-01 12:00"}}]}]},
-            {"best_flights": [{"price": 200, "flights": [{"flight_number": "TEST"}]}]},
+                {"departure_airport": {"time": "2027-02-01 08:00"}, "arrival_airport": {"time": "2027-02-01 12:00"}}]}]},
+            {"best_flights": [{"price": 200, "flights": [{"flight_number": "TEST", "departure_airport": {"time": "2027-02-04 08:00"}, "arrival_airport": {"time": "2027-02-04 10:00"}}]}]},
             {"properties": []},
         ])
         diagnostico = {}
@@ -149,9 +149,9 @@ class TestRevisionBusqueda(unittest.TestCase):
                 return {"properties": [{"name": "Hotel ficticio", "total_rate": {"extracted_after_taxes_fees": 300}}]}
             if "departure_token" not in parametros:
                 return {"best_flights": [{"departure_token": "ida", "flights": [
-                    {"arrival_airport": {"time": "2027-02-01 12:00"}}]}]}
+                    {"departure_airport": {"time": "2027-02-01 08:00"}, "arrival_airport": {"time": "2027-02-01 12:00"}}]}]}
             return {"best_flights": [{"price": {"OPO": 950, "PRG": 850, "LIS": 350}[parametros["arrival_id"]],
-                                      "flights": [{"flight_number": "TEST"}]}]}
+                                      "flights": [{"flight_number": "TEST", "departure_airport": {"time": "2027-02-04 08:00"}, "arrival_airport": {"time": "2027-02-04 10:00"}}]}]}
         resultado = comparar_estrategias(cliente, proveedor, "MAD", self.fechas, "cultura", 2, 800)
         self.assertEqual(peticiones_hotel, ["Lisboa, Portugal"])
         balance = balance_comparacion(resultado, 800)

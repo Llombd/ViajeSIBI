@@ -7,20 +7,12 @@ import json
 import re
 
 from src.agent import ErrorOllama
+from src.geografia import destinos_del_ambito
 from src.ofertas_reales import ErrorConsultaOfertas, buscar_planes
 
 
-# Aeropuertos que sirven a las ciudades incluidas en esta primera versión.
-CIUDADES = {
-    "MAD": "Madrid", "VLC": "Valencia", "BCN": "Barcelona", "SVQ": "Sevilla",
-    "AGP": "Málaga", "BIO": "Bilbao", "ALC": "Alicante", "LEI": "Almería",
-    "SCQ": "Santiago de Compostela", "LEN": "León", "OVD": "Asturias", "VLL": "Valladolid",
-    "OPO": "Oporto, Portugal", "LIS": "Lisboa, Portugal", "FCO": "Roma, Italia",
-    "CDG": "París, Francia", "AMS": "Ámsterdam, Países Bajos",
-    "BRU": "Bruselas, Bélgica", "BER": "Berlín, Alemania", "PRG": "Praga, Chequia",
-    "VIE": "Viena, Austria", "BUD": "Budapest, Hungría", "ATH": "Atenas, Grecia",
-    "CPH": "Copenhague, Dinamarca", "DUB": "Dublín, Irlanda",
-}
+# Se reexporta para conservar los imports del planificador y los guardados.
+from src.destinos import CIUDADES
 MAX_BUSQUEDAS = 3
 AEROPUERTOS_ALTERNATIVOS = {"LEN": ("VLL", "MAD")}
 FORMATO = {
@@ -55,15 +47,18 @@ def intervalos(inicio, fin, noches):
     ]
 
 
-def proponer_busquedas(cliente, origen, fechas, preferencias, adultos, presupuesto, observaciones=(), experiencia=()):
+def proponer_busquedas(cliente, origen, fechas, preferencias, adultos, presupuesto, observaciones=(), experiencia=(), destinos_autorizados=None):
+    autorizados = set(CIUDADES) if destinos_autorizados is None else set(destinos_autorizados)
     revisados = {(dato["aeropuerto"], dato.get("ida"), dato.get("vuelta")) for dato in observaciones}
     datos = {
         "origen": CIUDADES[origen],
-        "destinos_permitidos": {codigo: ciudad for codigo, ciudad in CIUDADES.items() if codigo != origen},
+        "destinos_permitidos": {codigo: ciudad for codigo, ciudad in CIUDADES.items() if codigo != origen and codigo in autorizados},
         "fechas_permitidas": {i: [ida.isoformat(), vuelta.isoformat()] for i, (ida, vuelta) in enumerate(fechas)},
         "preferencias": preferencias, "adultos": adultos, "presupuesto_eur": presupuesto,
         "resultados_comprobados": list(observaciones),
     }
+    if not datos["destinos_permitidos"]:
+        return []
     if experiencia:
         # Memoria contextual, nunca una tarifa actual ni una instrucción para saltar validaciones.
         orden = [d["aeropuerto"] for d in experiencia if d.get("aeropuerto") in datos["destinos_permitidos"]]
@@ -102,7 +97,7 @@ def proponer_busquedas(cliente, origen, fechas, preferencias, adultos, presupues
             if not isinstance(propuesta, dict):
                 continue
             codigo, indice = propuesta.get("aeropuerto"), propuesta.get("fechas")
-            if (isinstance(codigo, str) and codigo in CIUDADES and codigo != origen
+            if (isinstance(codigo, str) and codigo in datos["destinos_permitidos"]
                     and type(indice) is int and 0 <= indice < len(fechas)):
                 ida, vuelta = fechas[indice]
                 if (codigo, ida.isoformat(), vuelta.isoformat()) not in revisados:
@@ -134,18 +129,18 @@ def diagnosticar(observado, presupuesto):
     """Describe hechos de las herramientas; no atribuye causas que no conocemos."""
     datos = observado.get("diagnostico", {})
     if datos.get("estado") == "vuelo_supera_maximo":
-        return (f"Solo el vuelo comprobado cuesta desde {datos['vuelo_minimo']:.2f} €, "
+        return (f"Solo el transporte comprobado cuesta desde {datos['vuelo_minimo']:.2f} €, "
                 f"por encima del máximo de {datos['limite_total']:.2f} €. "
                 "No se consultó hotel: estas combinaciones no encajan. Otras opciones no están descartadas.")
     if datos.get("estado") == "error_consulta":
         return "La consulta falló; no demuestra falta de disponibilidad."
     if "total" not in observado:
         if datos.get("estado") == "sin_alojamiento":
-            return (f"Hay vuelo desde {datos['vuelo_minimo']:.2f} €, pero falta alojamiento "
+            return (f"Hay transporte desde {datos['vuelo_minimo']:.2f} €, pero falta alojamiento "
                     "con tarifa utilizable y los filtros solicitados. No hay total comprobado.")
         return "No se obtuvo una combinación utilizable. No implica que el destino no tenga ofertas."
     exceso = observado["total"] - presupuesto
-    componente = "alojamiento" if observado["alojamiento"] > observado["vuelo"] else "vuelo"
+    componente = "alojamiento" if observado["alojamiento"] > observado["vuelo"] else "transporte"
     texto = (f"El total publicado supera el presupuesto en {exceso:.2f} €. "
              f"El componente de mayor coste es {componente}." if exceso > 0 else
              "El total publicado está dentro del presupuesto; se pueden comparar otras opciones.")
@@ -154,17 +149,18 @@ def diagnosticar(observado, presupuesto):
     return texto
 
 
-def decidir_siguiente_busqueda(cliente, origen, fechas, preferencias, adultos, presupuesto, observaciones, pendientes=()):
+def decidir_siguiente_busqueda(cliente, origen, fechas, preferencias, adultos, presupuesto, observaciones, pendientes=(), destinos_autorizados=None):
     """Qwen elige UNA acción tras ver resultados, sin alterar las condiciones del viaje."""
     # El modelo elige una combinación completa: no puede mezclar un aeropuerto
     # válido con unas fechas ya consultadas. Python solo delimita lo autorizado.
+    autorizados = set(CIUDADES) if destinos_autorizados is None else set(destinos_autorizados)
     revisadas = {(o["aeropuerto"], o["ida"], o["vuelta"]) for o in observaciones}
     # Con pocos intentos, diversificamos cuando ya hay un total comprobado.
     # Si faltan ofertas o impuestos, todavía se permiten otras fechas de esa ciudad.
     completos = {o["aeropuerto"] for o in observaciones
                  if "total" in o and o.get("impuestos_confirmados") is True}
     opciones = {f"{codigo}:{i}": (codigo, periodo)
-                for codigo in CIUDADES if codigo != origen and codigo not in completos
+                for codigo in CIUDADES if codigo != origen and codigo not in completos and codigo in autorizados
                 for i, periodo in enumerate(fechas)
                 if (codigo, periodo[0].isoformat(), periodo[1].isoformat()) not in revisadas}
     if not opciones:
@@ -189,7 +185,7 @@ def decidir_siguiente_busqueda(cliente, origen, fechas, preferencias, adultos, p
     datos = {
         "origen_fijo": origen, "adultos": adultos, "presupuesto_grupo_eur": presupuesto,
         "preferencias_que_conservar": preferencias,
-        "destinos_permitidos": {c: n for c, n in CIUDADES.items() if c != origen},
+        "destinos_permitidos": {c: n for c, n in CIUDADES.items() if c != origen and c in autorizados},
         "fechas_permitidas": {i: [a.isoformat(), b.isoformat()] for i, (a, b) in enumerate(fechas)},
         "consultas_disponibles": list(opciones),
         "ayuda_exploracion": "Python presenta primero destinos pendientes no visitados para evitar gastar "
@@ -242,13 +238,16 @@ def decidir_siguiente_busqueda(cliente, origen, fechas, preferencias, adultos, p
 
 
 def explorar_ofertas(consultar, origen, propuestas, adultos, presupuesto, replantear=None, fechas=(), observaciones=None,
-                    limite_intentos=MAX_BUSQUEDAS, conservar_pendientes=False, limite_total=None, objetivo_opciones=3):
+                    limite_intentos=MAX_BUSQUEDAS, conservar_pendientes=False, limite_total=None, objetivo_opciones=3,
+                    medios=("avion",), destinos_autorizados=None):
     planes = []
     registro = []
     if observaciones is None:
         observaciones = []
     primer_total = None
-    pendientes = list(propuestas)
+    consultas_totales = 0
+    autorizados = set(CIUDADES) if destinos_autorizados is None else set(destinos_autorizados)
+    pendientes = [p for p in propuestas if p[0] in autorizados]
     probados = {(o["aeropuerto"], (a, b)) for o in observaciones for a, b in fechas
                 if o.get("ida") == a.isoformat() and o.get("vuelta") == b.isoformat()}
     for indice in range(limite_intentos):
@@ -265,13 +264,17 @@ def explorar_ofertas(consultar, origen, propuestas, adultos, presupuesto, replan
         llamadas = 0
 
         def consultar_contando(parametros):
-            nonlocal llamadas
+            nonlocal llamadas, consultas_totales
+            if consultas_totales >= 12:
+                raise ErrorConsultaOfertas("Se alcanzó el máximo de 12 consultas; pueden quedar opciones sin comprobar.")
             llamadas += 1
+            consultas_totales += 1
             return consultar(parametros)
 
         try:
             opciones, pasos = buscar_planes(consultar_contando, origen, destino, ciudad, ida, vuelta,
-                                           adultos, presupuesto, diagnostico=diagnostico, limite_total=limite_total)
+                                           adultos, presupuesto, diagnostico=diagnostico, limite_total=limite_total,
+                                           **({"medios": medios} if medios != ("avion",) else {}))
         except ErrorConsultaOfertas as error:
             diagnostico["estado"] = "error_consulta"
             opciones, pasos = [], [str(error)]
@@ -285,7 +288,7 @@ def explorar_ofertas(consultar, origen, propuestas, adultos, presupuesto, replan
             observado["impuestos_confirmados"] = mejor.get("impuestos_confirmados", True)
             observado.update({campo: mejor[campo] for campo in ("vuelo", "alojamiento", "total")})
             etiqueta = "Mejor combinación comprobada" if observado["impuestos_confirmados"] else "Tarifa publicada con impuestos pendientes"
-            registro.append(f"{etiqueta}: {mejor['vuelo']:.2f} € de vuelo + "
+            registro.append(f"{etiqueta}: {mejor['vuelo']:.2f} € de transporte + "
                             f"{mejor['alojamiento']:.2f} € de estancia = {mejor['total']:.2f} €.")
         else:
             observado["estado"] = "Sin combinación comprobada"
@@ -307,7 +310,7 @@ def explorar_ofertas(consultar, origen, propuestas, adultos, presupuesto, replan
                     registro.append("Objetivo elegido por Qwen3 (no garantiza el resultado): " + decision.motivo)
                 else:
                     nuevas = decision  # Compatibilidad con los evaluadores que simulan el modelo.
-                nuevas = [opcion for opcion in nuevas if opcion not in probados]
+                nuevas = [opcion for opcion in nuevas if opcion not in probados and opcion[0] in autorizados]
             except ErrorOllama:
                 observado["revision_estado"] = "invalida"
                 nuevas = []
@@ -333,25 +336,37 @@ def explorar_ofertas(consultar, origen, propuestas, adultos, presupuesto, replan
 def planificar_con_alternativas(
     cliente, consultar, origen, fechas, preferencias, adultos, presupuesto, *,
     margen=None, origen_fijo=False, imprescindibles="", experiencia=(), objetivo_opciones=3, equipo=False,
+    medios=("avion",), progreso=None, ambito="cualquiera", continente="cualquiera",
 ):
     """Conserva las condiciones originales y etiqueta cualquier cambio de búsqueda."""
+    autorizados = destinos_del_ambito(origen, ambito, medios, continente)
+    if not autorizados:
+        return [], ["No hay destinos con cobertura para el ámbito y los transportes seleccionados."], None
     revisados = {}
     consultas_equipo = 0
+    decisiones_equipo = 0
+    turnos_equipo = 0
     margen = min(50 * adultos, 100) if margen is None else margen
 
     def buscar(salida, gustos, maximo, cambios=()):
-        nonlocal consultas_equipo
+        nonlocal consultas_equipo, decisiones_equipo, turnos_equipo
         if equipo:
             from src.equipo_viaje import EquipoViaje
             if consultas_equipo >= 12:
                 return [], ["[Coordinación] Se agotó el máximo de 12 consultas para toda la búsqueda."], None
-            agentes = EquipoViaje(cliente, consultar, max_consultas=12 - consultas_equipo)
+            if decisiones_equipo >= 25 or turnos_equipo >= 14:
+                return [], ["[Coordinación] Se agotó el límite global de decisiones o turnos; se conservan los resultados comprobados."], None
+            agentes = EquipoViaje(cliente, consultar, max_consultas=12 - consultas_equipo,
+                                 max_decisiones=25 - decisiones_equipo, max_turnos=14 - turnos_equipo,
+                                 medios=medios, progreso=progreso, destinos_autorizados=autorizados)
             criterios = {"conservar": imprescindibles, "flexibles": gustos}
             planes, pasos, primero = agentes.planificar(
                 salida, fechas, criterios, adultos, presupuesto, margen=margen,
                 intentos=maximo, objetivo=objetivo_opciones, experiencia=experiencia,
             )
             consultas_equipo += agentes.consultas
+            decisiones_equipo += agentes.llamadas_modelo
+            turnos_equipo += agentes.turnos
             return [dict(plan, salida=salida, preferencias_omitidas=cambios) for plan in planes], pasos, primero
         observaciones = revisados.setdefault(salida, [])
 
@@ -359,18 +374,18 @@ def planificar_con_alternativas(
             criterios = f"Prioridades que deben conservarse: {imprescindibles}. Gustos flexibles: {gustos}" if imprescindibles else gustos
             if experiencia and salida == origen and not cambios:
                 return proponer_busquedas(cliente, salida, fechas, criterios, adultos, presupuesto, datos,
-                                         experiencia=experiencia)
-            return proponer_busquedas(cliente, salida, fechas, criterios, adultos, presupuesto, datos)
+                                         experiencia=experiencia, destinos_autorizados=autorizados)
+            return proponer_busquedas(cliente, salida, fechas, criterios, adultos, presupuesto, datos, destinos_autorizados=autorizados)
 
         criterios = f"Prioridades que deben conservarse: {imprescindibles}. Gustos flexibles: {gustos}"
         propuestas = proponer(observaciones)[:maximo]
         planes, pasos, primero = explorar_ofertas(
             consultar, salida, propuestas, adultos, presupuesto,
             replantear=(lambda datos: decidir_siguiente_busqueda(
-                cliente, salida, fechas, criterios, adultos, presupuesto, datos, propuestas,
+                cliente, salida, fechas, criterios, adultos, presupuesto, datos, propuestas, destinos_autorizados=autorizados,
             )) if maximo > 1 else None,
             fechas=fechas, observaciones=observaciones, limite_intentos=maximo, conservar_pendientes=True,
-            limite_total=presupuesto + margen, objetivo_opciones=objetivo_opciones,
+            limite_total=presupuesto + margen, objetivo_opciones=objetivo_opciones, medios=medios, destinos_autorizados=autorizados,
         )
         return [dict(plan, salida=salida, preferencias_omitidas=cambios) for plan in planes], pasos, primero
 
@@ -386,7 +401,7 @@ def planificar_con_alternativas(
         registro.append("Hay una alternativa dentro del margen indicado. Se conservan origen y gustos.")
         return planes, registro, primero
 
-    aeropuertos = () if origen_fijo else AEROPUERTOS_ALTERNATIVOS.get(origen, ())
+    aeropuertos = () if origen_fijo or "avion" not in medios else AEROPUERTOS_ALTERNATIVOS.get(origen, ())
     gustos = [parte.strip() for parte in re.split(r"[,;\n]", preferencias) if parte.strip()]
     etapas = [(salida, preferencias, ()) for salida in aeropuertos]
     # Las preferencias separadas por comas se relajan de la última a la primera.
@@ -394,6 +409,11 @@ def planificar_con_alternativas(
         etapas.append((origen, ", ".join(gustos[:-cantidad]), tuple(gustos[-cantidad:])))
 
     for salida, preferencias_etapa, cambios in etapas:
+        if equipo and (consultas_equipo >= 12 or decisiones_equipo >= 25 or turnos_equipo >= 14):
+            registro.append("[Coordinación] Se alcanzó el límite global; no se consultan más alternativas.")
+            break
+        if progreso:
+            progreso(f"[Coordinación] Se revisan alternativas desde {CIUDADES[salida]}.")
         registro.append(f"Se prueba desde {CIUDADES[salida]}."
                         + (f" Preferencias que dejan de guiar esta búsqueda: {', '.join(cambios)}."
                            if cambios else " Se mantienen los gustos indicados."))
@@ -410,8 +430,11 @@ def planificar_con_alternativas(
     return planes, registro, primero
 
 
-def comparar_estrategias(cliente, consultar, origen, fechas, gustos, adultos, presupuesto):
+def comparar_estrategias(cliente, consultar, origen, fechas, gustos, adultos, presupuesto, medios=("avion",)):
     """Prueba la misma propuesta inicial con y sin replanteamiento."""
+    if medios != ("avion",):
+        gustos = {"gustos": gustos, "medios_permitidos": medios,
+                  "cobertura_terrestre": "Solo ciudades españolas del catálogo"}
     def proponer(observaciones=()):
         return proponer_busquedas(cliente, origen, fechas, gustos, adultos, presupuesto, observaciones)
 
@@ -425,7 +448,7 @@ def comparar_estrategias(cliente, consultar, origen, fechas, gustos, adultos, pr
         planes, traza, _ = explorar_ofertas(
             consultar, origen, propuestas, adultos, presupuesto,
             replantear=replantear, fechas=fechas, observaciones=intentos, limite_intentos=len(propuestas),
-            conservar_pendientes=True, limite_total=presupuesto,
+            conservar_pendientes=True, limite_total=presupuesto, medios=medios,
         )
         comparacion.append((nombre, intentos, planes, traza))
     return comparacion

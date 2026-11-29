@@ -10,8 +10,8 @@ from src.ofertas_reales import ErrorConsultaOfertas, ErrorOfertas, buscar_planes
 
 class TestOfertasReales(unittest.TestCase):
     def test_consulta_vuelta_y_usa_total_estancia_con_impuestos(self):
-        ida = {"arrival_airport": {"time": "2027-02-10 16:00"}}
-        vuelta = {"flight_number": "PR123"}
+        ida = {"departure_airport": {"time": "2027-02-10 08:00"}, "arrival_airport": {"time": "2027-02-10 16:00"}}
+        vuelta = {"flight_number": "PR123", "departure_airport": {"time": "2027-02-13 08:00"}, "arrival_airport": {"time": "2027-02-13 10:00"}}
         consultar = Mock(side_effect=[
             {"best_flights": [{"flights": [ida], "price": 20, "departure_token": "ida1"}]},
             {"other_flights": [{"flights": [vuelta], "price": 400}],
@@ -42,10 +42,10 @@ class TestOfertasReales(unittest.TestCase):
         self.assertEqual(consultar.call_count, 1)
 
     def test_conserva_precio_completo_fuera_de_presupuesto(self):
-        ida = {"arrival_airport": {"time": "2027-02-10 16:00"}}
+        ida = {"departure_airport": {"time": "2027-02-10 08:00"}, "arrival_airport": {"time": "2027-02-10 16:00"}}
         consultar = Mock(side_effect=[
             {"best_flights": [{"flights": [ida], "departure_token": "ida1"}]},
-            {"other_flights": [{"flights": [{"flight_number": "PR123"}], "price": 600}]},
+            {"other_flights": [{"flights": [{"flight_number": "PR123", "departure_airport": {"time": "2027-02-13 08:00"}, "arrival_airport": {"time": "2027-02-13 10:00"}}], "price": 600}]},
             {"properties": [{"name": "Estancia", "total_rate": {"extracted_after_taxes_fees": 100}}]},
         ])
         planes, _ = buscar_planes(
@@ -84,9 +84,9 @@ class TestOfertasReales(unittest.TestCase):
 
     def test_evitar_hotel_si_vuelo_supera_maximo_incluso_sin_saber_su_precio(self):
         consultar = Mock(side_effect=[
-            {"best_flights": [{"flights": [{"arrival_airport": {"time": "2027-02-10 16:00"}}],
+            {"best_flights": [{"flights": [{"departure_airport": {"time": "2027-02-10 08:00"}, "arrival_airport": {"time": "2027-02-10 16:00"}}],
                                "departure_token": "ida1"}]},
-            {"other_flights": [{"flights": [{"flight_number": "PR123"}], "price": 950}]},
+            {"other_flights": [{"flights": [{"flight_number": "PR123", "departure_airport": {"time": "2027-02-13 08:00"}, "arrival_airport": {"time": "2027-02-13 10:00"}}], "price": 950}]},
         ])
         diagnostico = {}
         planes, registro = buscar_planes(consultar, "MAD", "OPO", "Oporto", date(2027, 2, 10),
@@ -99,9 +99,9 @@ class TestOfertasReales(unittest.TestCase):
 
     def test_no_descarta_vuelo_que_cabe_en_el_margen_autorizado(self):
         consultar = Mock(side_effect=[
-            {"best_flights": [{"flights": [{"arrival_airport": {"time": "2027-02-10 16:00"}}],
+            {"best_flights": [{"flights": [{"departure_airport": {"time": "2027-02-10 08:00"}, "arrival_airport": {"time": "2027-02-10 16:00"}}],
                                "departure_token": "ida1"}]},
-            {"other_flights": [{"flights": [{"flight_number": "PR123"}], "price": 810}]},
+            {"other_flights": [{"flights": [{"flight_number": "PR123", "departure_airport": {"time": "2027-02-13 08:00"}, "arrival_airport": {"time": "2027-02-13 10:00"}}], "price": 810}]},
             {"properties": [{"name": "Hotel de prueba", "total_rate": {"extracted_after_taxes_fees": 50}}]},
         ])
         planes, _ = buscar_planes(consultar, "MAD", "OPO", "Oporto", date(2027, 2, 10),

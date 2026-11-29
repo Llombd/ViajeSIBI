@@ -1,0 +1,38 @@
+{
+  "fecha_utc": "2026-11-25T11:21:34.762519+00:00",
+  "modelo": "qwen3:4b",
+  "datos": "ficticios",
+  "limites": {
+    "consultas_datos_por_metodo": 12,
+    "destinos_fechas": 3
+  },
+  "protocolo": "Mismo procedimiento que la web; primero agente único y después equipo; caché compartida.",
+  "casos": [
+    {
+      "origen": "VLC",
+      "presupuesto": 600,
+      "gustos": "cultura",
+      "error": "No se pudo consultar Ollama local. Abre Ollama o ejecuta ollama serve. La petición tiene un límite de 120 segundos."
+    },
+    {
+      "origen": "LEN",
+      "presupuesto": 500,
+      "gustos": "gastronomía",
+      "error": "No se pudo consultar Ollama local. Abre Ollama o ejecuta ollama serve. La petición tiene un límite de 120 segundos."
+    },
+    {
+      "origen": "BIO",
+      "presupuesto": 700,
+      "gustos": "museos",
+      "error": "No se pudo consultar Ollama local. Abre Ollama o ejecuta ollama serve. La petición tiene un límite de 120 segundos."
+    }
+  ],
+  "codigo_sha256": {
+    "src/comparar_equipo.py": "1a4d7359a5297914f787f90e875fbc93db203ea7ec46d807f0284af35d8b4869",
+    "src/equipo_viaje.py": "0d3c96d4634617f1775fb58685c31a3cde41489af0f4733450eb9a3d8d86feaf",
+    "src/seleccion_viaje.py": "013e912c2824037bab5c4ef4fbfde7f8f1347eedb8e0fc984a51e09dde23cd65",
+    "src/demo_ofertas.py": "9ab8f60a416fabbf4c125e4248301023e7da40a083311f26a988a31594732e97",
+    "src/ofertas_reales.py": "fe3a4ec640fa58243ef9e1e05644e22401d3b424f3f8c9bb7cfcde9a4b67b593",
+    "evals/evaluar_equipo.py": "8e505e95961727903b6d7177e8bd1bec57860d4b19ec7d94a693f55c7f974b01"
+  }
+}

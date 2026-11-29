@@ -1,0 +1,1755 @@
+{
+  "modelo": "qwen3:4b",
+  "datos": "ficticios",
+  "fecha_utc": "2026-11-16T00:34:18.282418+00:00",
+  "codigo_sha256": {
+    "src/equipo_viaje.py": "d2bf1ebb54afb1cfcc5093b15c801bfae1a3e682d1424c13df79e68d6b10bedc",
+    "src/comparar_equipo.py": "ab308b2ea4c676dacfbf933671bc09f7568706afd4f976a43959e49accb4d9dc",
+    "src/demo_ofertas.py": "ae2d24f9ba9119d211f162a394e09c1e0120d93ab6b10a144257acc5bc4af836"
+  },
+  "casos": [
+    {
+      "id": "demo-20261116T003418Z-8cfcfb89-1",
+      "titulo": "Presupuesto holgado",
+      "origen": "VLC",
+      "adultos": 2,
+      "presupuesto": 1200,
+      "gustos": "cultura",
+      "fechas": [
+        [
+          "2027-03-02",
+          "2027-03-05"
+        ],
+        [
+          "2027-03-12",
+          "2027-03-15"
+        ]
+      ],
+      "resultados": [
+        [
+          "Un agente con herramientas",
+          [
+            {
+              "aeropuerto": "MAD",
+              "ida": "2027-03-02",
+              "vuelta": "2027-03-05",
+              "diagnostico": {
+                "estado": "con_ofertas",
+                "vuelos": 4,
+                "alojamientos": 39,
+                "vuelo_minimo": 288,
+                "alojamiento_minimo": 330
+              },
+              "consultas_proveedor": 4,
+              "llamadas_revision": 1,
+              "impuestos_confirmados": true,
+              "vuelo": 288,
+              "alojamiento": 330,
+              "total": 618,
+              "revision_estado": "valida",
+              "siguiente_decision": "Mantener la lista pendiente"
+            },
+            {
+              "aeropuerto": "BCN",
+              "ida": "2027-03-02",
+              "vuelta": "2027-03-05",
+              "diagnostico": {
+                "estado": "con_ofertas",
+                "vuelos": 4,
+                "alojamientos": 39,
+                "vuelo_minimo": 290,
+                "alojamiento_minimo": 210
+              },
+              "consultas_proveedor": 4,
+              "llamadas_revision": 1,
+              "impuestos_confirmados": true,
+              "vuelo": 290,
+              "alojamiento": 210,
+              "total": 500,
+              "revision_estado": "valida",
+              "siguiente_decision": "Mantener la lista pendiente"
+            },
+            {
+              "aeropuerto": "SVQ",
+              "ida": "2027-03-02",
+              "vuelta": "2027-03-05",
+              "diagnostico": {
+                "estado": "con_ofertas",
+                "vuelos": 4,
+                "alojamientos": 39,
+                "vuelo_minimo": 368,
+                "alojamiento_minimo": 102
+              },
+              "consultas_proveedor": 4,
+              "llamadas_revision": 0,
+              "impuestos_confirmados": true,
+              "vuelo": 368,
+              "alojamiento": 102,
+              "total": 470,
+              "siguiente_decision": "Objetivo cumplido: se detiene la búsqueda"
+            }
+          ],
+          [
+            {
+              "total": 470,
+              "vuelo": 368,
+              "alojamiento": 102,
+              "nombre": "Hostales y albergues · Barrio exterior · Sevilla (ficticio)",
+              "ida": [
+                {
+                  "flight_number": "SIM-012",
+                  "airline": "Aerolínea ficticia",
+                  "departure_airport": {
+                    "id": "VLC",
+                    "name": "Valencia",
+                    "time": "2027-03-02 16:00"
+                  },
+                  "arrival_airport": {
+                    "id": "SVQ",
+                    "name": "Sevilla",
+                    "time": "2027-03-02 18:00"
+                  }
+                }
+              ],
+              "vuelta": [
+                {
+                  "flight_number": "SIM-022",
+                  "airline": "Aerolínea ficticia",
+                  "departure_airport": {
+                    "id": "SVQ",
+                    "name": "Sevilla",
+                    "time": "2027-03-05 16:00"
+                  },
+                  "arrival_airport": {
+                    "id": "VLC",
+                    "name": "Valencia",
+                    "time": "2027-03-05 18:00"
+                  }
+                }
+              ],
+              "impuestos_confirmados": true,
+              "enlace_vuelos": null,
+              "nota_alojamiento": 5.0,
+              "ciudad": "Sevilla",
+              "aeropuerto": "SVQ",
+              "ida_fecha": "2027-03-02",
+              "vuelta_fecha": "2027-03-05"
+            },
+            {
+              "total": 500,
+              "vuelo": 290,
+              "alojamiento": 210,
+              "nombre": "Hostales y albergues · Barrio exterior · Barcelona (ficticio)",
+              "ida": [
+                {
+                  "flight_number": "SIM-012",
+                  "airline": "Aerolínea ficticia",
+                  "departure_airport": {
+                    "id": "VLC",
+                    "name": "Valencia",
+                    "time": "2027-03-02 16:00"
+                  },
+                  "arrival_airport": {
+                    "id": "BCN",
+                    "name": "Barcelona",
+                    "time": "2027-03-02 18:00"
+                  }
+                }
+              ],
+              "vuelta": [
+                {
+                  "flight_number": "SIM-022",
+                  "airline": "Aerolínea ficticia",
+                  "departure_airport": {
+                    "id": "BCN",
+                    "name": "Barcelona",
+                    "time": "2027-03-05 16:00"
+                  },
+                  "arrival_airport": {
+                    "id": "VLC",
+                    "name": "Valencia",
+                    "time": "2027-03-05 18:00"
+                  }
+                }
+              ],
+              "impuestos_confirmados": true,
+              "enlace_vuelos": null,
+              "nota_alojamiento": 5.0,
+              "ciudad": "Barcelona",
+              "aeropuerto": "BCN",
+              "ida_fecha": "2027-03-02",
+              "vuelta_fecha": "2027-03-05"
+            },
+            {
+              "total": 618,
+              "vuelo": 288,
+              "alojamiento": 330,
+              "nombre": "Hostales y albergues · Barrio exterior · Madrid (ficticio)",
+              "ida": [
+                {
+                  "flight_number": "SIM-012",
+                  "airline": "Aerolínea ficticia",
+                  "departure_airport": {
+                    "id": "VLC",
+                    "name": "Valencia",
+                    "time": "2027-03-02 16:00"
+                  },
+                  "arrival_airport": {
+                    "id": "MAD",
+                    "name": "Madrid",
+                    "time": "2027-03-02 18:00"
+                  }
+                }
+              ],
+              "vuelta": [
+                {
+                  "flight_number": "SIM-022",
+                  "airline": "Aerolínea ficticia",
+                  "departure_airport": {
+                    "id": "MAD",
+                    "name": "Madrid",
+                    "time": "2027-03-05 16:00"
+                  },
+                  "arrival_airport": {
+                    "id": "VLC",
+                    "name": "Valencia",
+                    "time": "2027-03-05 18:00"
+                  }
+                }
+              ],
+              "impuestos_confirmados": true,
+              "enlace_vuelos": null,
+              "nota_alojamiento": 5.0,
+              "ciudad": "Madrid",
+              "aeropuerto": "MAD",
+              "ida_fecha": "2027-03-02",
+              "vuelta_fecha": "2027-03-05"
+            }
+          ],
+          [
+            "DEMO FICTICIA · Presupuesto holgado · 2 adultos · gustos: cultura · fechas: [('2027-03-02', '2027-03-05'), ('2027-03-12', '2027-03-15')]",
+            "Consulta elegida por Qwen3: Madrid · 02/03 a 05/03.",
+            "Transporte: 4 idas y vueltas con precio, entre las opciones de ida consultadas.",
+            "Alojamiento: 39 tarifas con impuestos y 0 con impuestos por confirmar.",
+            "Coordinación: 0 combinaciones superan el presupuesto según la tarifa publicada.",
+            "Mejor combinación comprobada: 288.00 € de vuelo + 330.00 € de estancia = 618.00 €.",
+            "Diagnóstico comprobado: El total publicado está dentro del presupuesto; se pueden comparar otras opciones.",
+            "Objetivo elegido por Qwen3 (no garantiza el resultado): Continuar con la siguiente propuesta del plan inicial.",
+            "Se conservan las propuestas pendientes. No se inventa una decisión del agente.",
+            "Consulta elegida por Qwen3: Barcelona · 02/03 a 05/03.",
+            "Transporte: 4 idas y vueltas con precio, entre las opciones de ida consultadas.",
+            "Alojamiento: 39 tarifas con impuestos y 0 con impuestos por confirmar.",
+            "Coordinación: 0 combinaciones superan el presupuesto según la tarifa publicada.",
+            "Mejor combinación comprobada: 290.00 € de vuelo + 210.00 € de estancia = 500.00 €.",
+            "Diagnóstico comprobado: El total publicado está dentro del presupuesto; se pueden comparar otras opciones.",
+            "Objetivo elegido por Qwen3 (no garantiza el resultado): Continuar con la siguiente propuesta del plan inicial.",
+            "Se conservan las propuestas pendientes. No se inventa una decisión del agente.",
+            "Consulta elegida por Qwen3: Sevilla · 02/03 a 05/03.",
+            "Transporte: 4 idas y vueltas con precio, entre las opciones de ida consultadas.",
+            "Alojamiento: 39 tarifas con impuestos y 0 con impuestos por confirmar.",
+            "Coordinación: 0 combinaciones superan el presupuesto según la tarifa publicada.",
+            "Mejor combinación comprobada: 368.00 € de vuelo + 102.00 € de estancia = 470.00 €.",
+            "Diagnóstico comprobado: El total publicado está dentro del presupuesto; se pueden comparar otras opciones.",
+            "Se alcanzó el número de opciones comprobadas solicitado; no se gastan más consultas.",
+            "Tiempo del agente único tras la propuesta inicial: 12.3 s."
+          ]
+        ],
+        [
+          "Equipo de cuatro agentes",
+          [
+            {
+              "destino": "MAD",
+              "aeropuerto": "MAD",
+              "ida": "2027-03-02",
+              "vuelta": "2027-03-05",
+              "consultas_proveedor": 5,
+              "siguiente_decision": "Pedir a Destinos otra ciudad o fecha",
+              "vuelo_minimo": 288,
+              "diagnostico": {
+                "estado": "con_ofertas"
+              },
+              "alojamiento_minimo": 330,
+              "impuestos_confirmados": true,
+              "total": 618,
+              "vuelo": 288,
+              "alojamiento": 330,
+              "medicion_equipo": {
+                "llamadas_modelo": 25,
+                "consultas": 11
+              }
+            },
+            {
+              "destino": "MAD",
+              "aeropuerto": "MAD",
+              "ida": "2027-03-12",
+              "vuelta": "2027-03-15",
+              "consultas_proveedor": 3,
+              "siguiente_decision": "Pedir a Destinos otra ciudad o fecha",
+              "vuelo_minimo": 398,
+              "diagnostico": {
+                "estado": "con_ofertas"
+              },
+              "alojamiento_minimo": 378,
+              "impuestos_confirmados": true,
+              "total": 776,
+              "vuelo": 398,
+              "alojamiento": 378
+            },
+            {
+              "destino": "BCN",
+              "aeropuerto": "BCN",
+              "ida": "2027-03-02",
+              "vuelta": "2027-03-05",
+              "consultas_proveedor": 3,
+              "siguiente_decision": "Revisar transporte del mismo destino con los costes de estancia observados",
+              "vuelo_minimo": 340,
+              "diagnostico": {
+                "estado": "con_ofertas"
+              },
+              "alojamiento_minimo": 210,
+              "impuestos_confirmados": true,
+              "total": 550,
+              "vuelo": 340,
+              "alojamiento": 210
+            }
+          ],
+          [
+            {
+              "total": 550,
+              "vuelo": 340,
+              "alojamiento": 210,
+              "nombre": "Hostales y albergues · Barrio exterior · Barcelona (ficticio)",
+              "ida": [
+                {
+                  "flight_number": "SIM-011",
+                  "airline": "Aerolínea ficticia",
+                  "departure_airport": {
+                    "id": "VLC",
+                    "name": "Valencia",
+                    "time": "2027-03-02 08:00"
+                  },
+                  "arrival_airport": {
+                    "id": "BCN",
+                    "name": "Barcelona",
+                    "time": "2027-03-02 10:00"
+                  }
+                }
+              ],
+              "vuelta": [
+                {
+                  "flight_number": "SIM-022",
+                  "airline": "Aerolínea ficticia",
+                  "departure_airport": {
+                    "id": "BCN",
+                    "name": "Barcelona",
+                    "time": "2027-03-05 16:00"
+                  },
+                  "arrival_airport": {
+                    "id": "VLC",
+                    "name": "Valencia",
+                    "time": "2027-03-05 18:00"
+                  }
+                }
+              ],
+              "impuestos_confirmados": true,
+              "enlace_vuelos": null,
+              "nota_alojamiento": 5.0,
+              "ciudad": "Barcelona",
+              "aeropuerto": "BCN",
+              "ida_fecha": "2027-03-02",
+              "vuelta_fecha": "2027-03-05"
+            },
+            {
+              "total": 618,
+              "vuelo": 288,
+              "alojamiento": 330,
+              "nombre": "Hostales y albergues · Barrio exterior · Madrid (ficticio)",
+              "ida": [
+                {
+                  "flight_number": "SIM-012",
+                  "airline": "Aerolínea ficticia",
+                  "departure_airport": {
+                    "id": "VLC",
+                    "name": "Valencia",
+                    "time": "2027-03-02 16:00"
+                  },
+                  "arrival_airport": {
+                    "id": "MAD",
+                    "name": "Madrid",
+                    "time": "2027-03-02 18:00"
+                  }
+                }
+              ],
+              "vuelta": [
+                {
+                  "flight_number": "SIM-022",
+                  "airline": "Aerolínea ficticia",
+                  "departure_airport": {
+                    "id": "MAD",
+                    "name": "Madrid",
+                    "time": "2027-03-05 16:00"
+                  },
+                  "arrival_airport": {
+                    "id": "VLC",
+                    "name": "Valencia",
+                    "time": "2027-03-05 18:00"
+                  }
+                }
+              ],
+              "impuestos_confirmados": true,
+              "enlace_vuelos": null,
+              "nota_alojamiento": 5.0,
+              "ciudad": "Madrid",
+              "aeropuerto": "MAD",
+              "ida_fecha": "2027-03-02",
+              "vuelta_fecha": "2027-03-05"
+            },
+            {
+              "total": 776,
+              "vuelo": 398,
+              "alojamiento": 378,
+              "nombre": "Hostales y albergues · Barrio exterior · Madrid (ficticio)",
+              "ida": [
+                {
+                  "flight_number": "SIM-011",
+                  "airline": "Aerolínea ficticia",
+                  "departure_airport": {
+                    "id": "VLC",
+                    "name": "Valencia",
+                    "time": "2027-03-12 08:00"
+                  },
+                  "arrival_airport": {
+                    "id": "MAD",
+                    "name": "Madrid",
+                    "time": "2027-03-12 10:00"
+                  }
+                }
+              ],
+              "vuelta": [
+                {
+                  "flight_number": "SIM-022",
+                  "airline": "Aerolínea ficticia",
+                  "departure_airport": {
+                    "id": "MAD",
+                    "name": "Madrid",
+                    "time": "2027-03-15 16:00"
+                  },
+                  "arrival_airport": {
+                    "id": "VLC",
+                    "name": "Valencia",
+                    "time": "2027-03-15 18:00"
+                  }
+                }
+              ],
+              "impuestos_confirmados": true,
+              "enlace_vuelos": null,
+              "nota_alojamiento": 5.0,
+              "ciudad": "Madrid",
+              "aeropuerto": "MAD",
+              "ida_fecha": "2027-03-12",
+              "vuelta_fecha": "2027-03-15"
+            }
+          ],
+          [
+            "DEMO FICTICIA · Presupuesto holgado · 2 adultos · gustos: cultura · fechas: [('2027-03-02', '2027-03-05'), ('2027-03-12', '2027-03-15')]",
+            "[Coordinación] Pedir a Destinos otra ciudad o fecha",
+            "[Destinos] Madrid · 2027-03-02 a 2027-03-05",
+            "[Coordinación] Pedir a Transporte vuelos para el destino actual",
+            "[Transporte] Buscar vuelos por precio",
+            "[Transporte] Comparar los regresos de las dos primeras salidas",
+            "[Transporte → Coordinación] 4 vuelos completos comprobados.",
+            "[Coordinación] Pedir a Alojamiento una estancia para completar el viaje",
+            "[Alojamiento] Buscar estancias por precio",
+            "[Alojamiento → Coordinación] 39 estancias comprobadas.",
+            "[Coordinación] Coste comprobado: vuelo 288.00 € + estancia 330.00 € = 618.00 €.",
+            "[Coordinación] Revisar otras estancias del mismo destino conservando los vuelos",
+            "[Alojamiento] Buscar estancias por valoración",
+            "[Alojamiento → Coordinación] 39 estancias comprobadas.",
+            "[Coordinación] Coste comprobado: vuelo 288.00 € + estancia 330.00 € = 618.00 €.",
+            "[Coordinación] Pedir a Destinos otra ciudad o fecha",
+            "[Destinos] Madrid · 2027-03-12 a 2027-03-15",
+            "[Coordinación] Pedir a Transporte vuelos para el destino actual",
+            "[Transporte] Buscar vuelos por precio",
+            "[Transporte] Comprobar regreso de la salida 0",
+            "[Transporte → Coordinación] 2 vuelos completos comprobados.",
+            "[Coordinación] Pedir a Alojamiento una estancia para completar el viaje",
+            "[Alojamiento] Buscar estancias por precio",
+            "[Alojamiento → Coordinación] 39 estancias comprobadas.",
+            "[Coordinación] Coste comprobado: vuelo 398.00 € + estancia 378.00 € = 776.00 €.",
+            "[Coordinación] Pedir a Destinos otra ciudad o fecha",
+            "[Destinos] Barcelona · 2027-03-02 a 2027-03-05",
+            "[Coordinación] Pedir a Transporte vuelos para el destino actual",
+            "[Transporte] Buscar vuelos por precio",
+            "[Transporte] Comprobar regreso de la salida 0",
+            "[Transporte → Coordinación] 2 vuelos completos comprobados.",
+            "[Coordinación] Pedir a Alojamiento una estancia para completar el viaje",
+            "[Alojamiento] Buscar estancias por precio",
+            "[Alojamiento → Coordinación] 39 estancias comprobadas.",
+            "[Coordinación] Coste comprobado: vuelo 340.00 € + estancia 210.00 € = 550.00 €.",
+            "[Coordinación] Revisar transporte del mismo destino con los costes de estancia observados",
+            "[Coordinación] Coste comprobado: vuelo 340.00 € + estancia 210.00 € = 550.00 €.",
+            "[Coordinación] Revisar transporte del mismo destino con los costes de estancia observados",
+            "[Coordinación] Coste comprobado: vuelo 340.00 € + estancia 210.00 € = 550.00 €.",
+            "[Coordinación] Se alcanzó el límite; se conservan los planes comprobados.",
+            "[Equipo] 11 consultas de datos y 25 decisiones de Qwen3."
+          ]
+        ]
+      ],
+      "balance": {
+        "titulo": "Ambos encontraron viaje. El agente único consiguió una opción 80.00 € más barata.",
+        "categoria": "Ambos consiguieron viaje; agente único más barato",
+        "ahorro": -80,
+        "metodos": [
+          {
+            "metodo": "Un agente con herramientas",
+            "total": 470,
+            "viable": true,
+            "consultas": 12,
+            "llamadas_modelo": 3,
+            "revisiones_invalidas": 0,
+            "hoteles_evitados": 0,
+            "cambios": 0
+          },
+          {
+            "metodo": "Equipo de cuatro agentes",
+            "total": 550,
+            "viable": true,
+            "consultas": 11,
+            "llamadas_modelo": 25,
+            "revisiones_invalidas": null,
+            "hoteles_evitados": 0,
+            "cambios": 0
+          }
+        ]
+      },
+      "segundos": 203.49
+    },
+    {
+      "id": "demo-20261116T003418Z-8cfcfb89-2",
+      "titulo": "Presupuesto ajustado",
+      "origen": "VLC",
+      "adultos": 2,
+      "presupuesto": 600,
+      "gustos": "cultura",
+      "fechas": [
+        [
+          "2027-03-02",
+          "2027-03-05"
+        ],
+        [
+          "2027-03-12",
+          "2027-03-15"
+        ]
+      ],
+      "resultados": [
+        [
+          "Un agente con herramientas",
+          [
+            {
+              "aeropuerto": "MAD",
+              "ida": "2027-03-02",
+              "vuelta": "2027-03-05",
+              "diagnostico": {
+                "estado": "con_ofertas",
+                "vuelos": 4,
+                "alojamientos": 39,
+                "vuelo_minimo": 288,
+                "alojamiento_minimo": 330
+              },
+              "consultas_proveedor": 4,
+              "llamadas_revision": 1,
+              "impuestos_confirmados": true,
+              "vuelo": 288,
+              "alojamiento": 330,
+              "total": 618,
+              "revision_estado": "valida",
+              "siguiente_decision": "Mantener la lista pendiente"
+            },
+            {
+              "aeropuerto": "BCN",
+              "ida": "2027-03-02",
+              "vuelta": "2027-03-05",
+              "diagnostico": {
+                "estado": "con_ofertas",
+                "vuelos": 4,
+                "alojamientos": 39,
+                "vuelo_minimo": 290,
+                "alojamiento_minimo": 210
+              },
+              "consultas_proveedor": 4,
+              "llamadas_revision": 1,
+              "impuestos_confirmados": true,
+              "vuelo": 290,
+              "alojamiento": 210,
+              "total": 500,
+              "revision_estado": "valida",
+              "siguiente_decision": "Mantener la lista pendiente"
+            },
+            {
+              "aeropuerto": "SVQ",
+              "ida": "2027-03-02",
+              "vuelta": "2027-03-05",
+              "diagnostico": {
+                "estado": "con_ofertas",
+                "vuelos": 4,
+                "alojamientos": 39,
+                "vuelo_minimo": 368,
+                "alojamiento_minimo": 102
+              },
+              "consultas_proveedor": 4,
+              "llamadas_revision": 0,
+              "impuestos_confirmados": true,
+              "vuelo": 368,
+              "alojamiento": 102,
+              "total": 470
+            }
+          ],
+          [
+            {
+              "total": 470,
+              "vuelo": 368,
+              "alojamiento": 102,
+              "nombre": "Hostales y albergues · Barrio exterior · Sevilla (ficticio)",
+              "ida": [
+                {
+                  "flight_number": "SIM-012",
+                  "airline": "Aerolínea ficticia",
+                  "departure_airport": {
+                    "id": "VLC",
+                    "name": "Valencia",
+                    "time": "2027-03-02 16:00"
+                  },
+                  "arrival_airport": {
+                    "id": "SVQ",
+                    "name": "Sevilla",
+                    "time": "2027-03-02 18:00"
+                  }
+                }
+              ],
+              "vuelta": [
+                {
+                  "flight_number": "SIM-022",
+                  "airline": "Aerolínea ficticia",
+                  "departure_airport": {
+                    "id": "SVQ",
+                    "name": "Sevilla",
+                    "time": "2027-03-05 16:00"
+                  },
+                  "arrival_airport": {
+                    "id": "VLC",
+                    "name": "Valencia",
+                    "time": "2027-03-05 18:00"
+                  }
+                }
+              ],
+              "impuestos_confirmados": true,
+              "enlace_vuelos": null,
+              "nota_alojamiento": 5.0,
+              "ciudad": "Sevilla",
+              "aeropuerto": "SVQ",
+              "ida_fecha": "2027-03-02",
+              "vuelta_fecha": "2027-03-05"
+            },
+            {
+              "total": 500,
+              "vuelo": 290,
+              "alojamiento": 210,
+              "nombre": "Hostales y albergues · Barrio exterior · Barcelona (ficticio)",
+              "ida": [
+                {
+                  "flight_number": "SIM-012",
+                  "airline": "Aerolínea ficticia",
+                  "departure_airport": {
+                    "id": "VLC",
+                    "name": "Valencia",
+                    "time": "2027-03-02 16:00"
+                  },
+                  "arrival_airport": {
+                    "id": "BCN",
+                    "name": "Barcelona",
+                    "time": "2027-03-02 18:00"
+                  }
+                }
+              ],
+              "vuelta": [
+                {
+                  "flight_number": "SIM-022",
+                  "airline": "Aerolínea ficticia",
+                  "departure_airport": {
+                    "id": "BCN",
+                    "name": "Barcelona",
+                    "time": "2027-03-05 16:00"
+                  },
+                  "arrival_airport": {
+                    "id": "VLC",
+                    "name": "Valencia",
+                    "time": "2027-03-05 18:00"
+                  }
+                }
+              ],
+              "impuestos_confirmados": true,
+              "enlace_vuelos": null,
+              "nota_alojamiento": 5.0,
+              "ciudad": "Barcelona",
+              "aeropuerto": "BCN",
+              "ida_fecha": "2027-03-02",
+              "vuelta_fecha": "2027-03-05"
+            },
+            {
+              "total": 618,
+              "vuelo": 288,
+              "alojamiento": 330,
+              "nombre": "Hostales y albergues · Barrio exterior · Madrid (ficticio)",
+              "ida": [
+                {
+                  "flight_number": "SIM-012",
+                  "airline": "Aerolínea ficticia",
+                  "departure_airport": {
+                    "id": "VLC",
+                    "name": "Valencia",
+                    "time": "2027-03-02 16:00"
+                  },
+                  "arrival_airport": {
+                    "id": "MAD",
+                    "name": "Madrid",
+                    "time": "2027-03-02 18:00"
+                  }
+                }
+              ],
+              "vuelta": [
+                {
+                  "flight_number": "SIM-022",
+                  "airline": "Aerolínea ficticia",
+                  "departure_airport": {
+                    "id": "MAD",
+                    "name": "Madrid",
+                    "time": "2027-03-05 16:00"
+                  },
+                  "arrival_airport": {
+                    "id": "VLC",
+                    "name": "Valencia",
+                    "time": "2027-03-05 18:00"
+                  }
+                }
+              ],
+              "impuestos_confirmados": true,
+              "enlace_vuelos": null,
+              "nota_alojamiento": 5.0,
+              "ciudad": "Madrid",
+              "aeropuerto": "MAD",
+              "ida_fecha": "2027-03-02",
+              "vuelta_fecha": "2027-03-05"
+            }
+          ],
+          [
+            "DEMO FICTICIA · Presupuesto ajustado · 2 adultos · gustos: cultura · fechas: [('2027-03-02', '2027-03-05'), ('2027-03-12', '2027-03-15')]",
+            "Consulta elegida por Qwen3: Madrid · 02/03 a 05/03.",
+            "Transporte: 4 idas y vueltas con precio, entre las opciones de ida consultadas.",
+            "Alojamiento: 39 tarifas con impuestos y 0 con impuestos por confirmar.",
+            "Coordinación: 156 combinaciones superan el presupuesto según la tarifa publicada.",
+            "Mejor combinación comprobada: 288.00 € de vuelo + 330.00 € de estancia = 618.00 €.",
+            "Diagnóstico comprobado: El total publicado supera el presupuesto en 18.00 €. El componente de mayor coste es alojamiento.",
+            "Objetivo elegido por Qwen3 (no garantiza el resultado): Continuar con la siguiente propuesta del plan inicial.",
+            "Se conservan las propuestas pendientes. No se inventa una decisión del agente.",
+            "Consulta elegida por Qwen3: Barcelona · 02/03 a 05/03.",
+            "Transporte: 4 idas y vueltas con precio, entre las opciones de ida consultadas.",
+            "Alojamiento: 39 tarifas con impuestos y 0 con impuestos por confirmar.",
+            "Coordinación: 132 combinaciones superan el presupuesto según la tarifa publicada.",
+            "Mejor combinación comprobada: 290.00 € de vuelo + 210.00 € de estancia = 500.00 €.",
+            "Diagnóstico comprobado: El total publicado está dentro del presupuesto; se pueden comparar otras opciones.",
+            "Objetivo elegido por Qwen3 (no garantiza el resultado): Continuar con la siguiente propuesta del plan inicial.",
+            "Se conservan las propuestas pendientes. No se inventa una decisión del agente.",
+            "Consulta elegida por Qwen3: Sevilla · 02/03 a 05/03.",
+            "Transporte: 4 idas y vueltas con precio, entre las opciones de ida consultadas.",
+            "Alojamiento: 39 tarifas con impuestos y 0 con impuestos por confirmar.",
+            "Coordinación: 130 combinaciones superan el presupuesto según la tarifa publicada.",
+            "Mejor combinación comprobada: 368.00 € de vuelo + 102.00 € de estancia = 470.00 €.",
+            "Diagnóstico comprobado: El total publicado está dentro del presupuesto; se pueden comparar otras opciones.",
+            "Tiempo del agente único tras la propuesta inicial: 25.3 s."
+          ]
+        ],
+        [
+          "Equipo de cuatro agentes",
+          [
+            {
+              "destino": "MAD",
+              "aeropuerto": "MAD",
+              "ida": "2027-03-02",
+              "vuelta": "2027-03-05",
+              "consultas_proveedor": 3,
+              "siguiente_decision": "Pedir a Destinos otra ciudad o fecha",
+              "vuelo_minimo": 338,
+              "diagnostico": {
+                "estado": "con_ofertas"
+              },
+              "alojamiento_minimo": 330,
+              "impuestos_confirmados": true,
+              "total": 668,
+              "vuelo": 338,
+              "alojamiento": 330,
+              "medicion_equipo": {
+                "llamadas_modelo": 25,
+                "consultas": 11
+              }
+            },
+            {
+              "destino": "MAD",
+              "aeropuerto": "MAD",
+              "ida": "2027-03-12",
+              "vuelta": "2027-03-15",
+              "consultas_proveedor": 3,
+              "siguiente_decision": "Pedir a Destinos otra ciudad o fecha",
+              "vuelo_minimo": 398,
+              "diagnostico": {
+                "estado": "con_ofertas"
+              },
+              "alojamiento_minimo": 378,
+              "impuestos_confirmados": true,
+              "total": 776,
+              "vuelo": 398,
+              "alojamiento": 378
+            },
+            {
+              "destino": "BCN",
+              "aeropuerto": "BCN",
+              "ida": "2027-03-02",
+              "vuelta": "2027-03-05",
+              "consultas_proveedor": 5,
+              "siguiente_decision": "Revisar transporte del mismo destino con los costes de estancia observados",
+              "vuelo_minimo": 290,
+              "diagnostico": {
+                "estado": "con_ofertas"
+              },
+              "alojamiento_minimo": 210,
+              "impuestos_confirmados": true,
+              "total": 500,
+              "vuelo": 290,
+              "alojamiento": 210
+            }
+          ],
+          [
+            {
+              "total": 500,
+              "vuelo": 290,
+              "alojamiento": 210,
+              "nombre": "Hostales y albergues · Barrio exterior · Barcelona (ficticio)",
+              "ida": [
+                {
+                  "flight_number": "SIM-012",
+                  "airline": "Aerolínea ficticia",
+                  "departure_airport": {
+                    "id": "VLC",
+                    "name": "Valencia",
+                    "time": "2027-03-02 16:00"
+                  },
+                  "arrival_airport": {
+                    "id": "BCN",
+                    "name": "Barcelona",
+                    "time": "2027-03-02 18:00"
+                  }
+                }
+              ],
+              "vuelta": [
+                {
+                  "flight_number": "SIM-022",
+                  "airline": "Aerolínea ficticia",
+                  "departure_airport": {
+                    "id": "BCN",
+                    "name": "Barcelona",
+                    "time": "2027-03-05 16:00"
+                  },
+                  "arrival_airport": {
+                    "id": "VLC",
+                    "name": "Valencia",
+                    "time": "2027-03-05 18:00"
+                  }
+                }
+              ],
+              "impuestos_confirmados": true,
+              "enlace_vuelos": null,
+              "nota_alojamiento": 5.0,
+              "ciudad": "Barcelona",
+              "aeropuerto": "BCN",
+              "ida_fecha": "2027-03-02",
+              "vuelta_fecha": "2027-03-05"
+            },
+            {
+              "total": 668,
+              "vuelo": 338,
+              "alojamiento": 330,
+              "nombre": "Hostales y albergues · Barrio exterior · Madrid (ficticio)",
+              "ida": [
+                {
+                  "flight_number": "SIM-011",
+                  "airline": "Aerolínea ficticia",
+                  "departure_airport": {
+                    "id": "VLC",
+                    "name": "Valencia",
+                    "time": "2027-03-02 08:00"
+                  },
+                  "arrival_airport": {
+                    "id": "MAD",
+                    "name": "Madrid",
+                    "time": "2027-03-02 10:00"
+                  }
+                }
+              ],
+              "vuelta": [
+                {
+                  "flight_number": "SIM-022",
+                  "airline": "Aerolínea ficticia",
+                  "departure_airport": {
+                    "id": "MAD",
+                    "name": "Madrid",
+                    "time": "2027-03-05 16:00"
+                  },
+                  "arrival_airport": {
+                    "id": "VLC",
+                    "name": "Valencia",
+                    "time": "2027-03-05 18:00"
+                  }
+                }
+              ],
+              "impuestos_confirmados": true,
+              "enlace_vuelos": null,
+              "nota_alojamiento": 5.0,
+              "ciudad": "Madrid",
+              "aeropuerto": "MAD",
+              "ida_fecha": "2027-03-02",
+              "vuelta_fecha": "2027-03-05"
+            },
+            {
+              "total": 776,
+              "vuelo": 398,
+              "alojamiento": 378,
+              "nombre": "Hostales y albergues · Barrio exterior · Madrid (ficticio)",
+              "ida": [
+                {
+                  "flight_number": "SIM-011",
+                  "airline": "Aerolínea ficticia",
+                  "departure_airport": {
+                    "id": "VLC",
+                    "name": "Valencia",
+                    "time": "2027-03-12 08:00"
+                  },
+                  "arrival_airport": {
+                    "id": "MAD",
+                    "name": "Madrid",
+                    "time": "2027-03-12 10:00"
+                  }
+                }
+              ],
+              "vuelta": [
+                {
+                  "flight_number": "SIM-022",
+                  "airline": "Aerolínea ficticia",
+                  "departure_airport": {
+                    "id": "MAD",
+                    "name": "Madrid",
+                    "time": "2027-03-15 16:00"
+                  },
+                  "arrival_airport": {
+                    "id": "VLC",
+                    "name": "Valencia",
+                    "time": "2027-03-15 18:00"
+                  }
+                }
+              ],
+              "impuestos_confirmados": true,
+              "enlace_vuelos": null,
+              "nota_alojamiento": 5.0,
+              "ciudad": "Madrid",
+              "aeropuerto": "MAD",
+              "ida_fecha": "2027-03-12",
+              "vuelta_fecha": "2027-03-15"
+            }
+          ],
+          [
+            "DEMO FICTICIA · Presupuesto ajustado · 2 adultos · gustos: cultura · fechas: [('2027-03-02', '2027-03-05'), ('2027-03-12', '2027-03-15')]",
+            "[Coordinación] Pedir a Destinos otra ciudad o fecha",
+            "[Destinos] Madrid · 2027-03-02 a 2027-03-05",
+            "[Coordinación] Pedir a Transporte vuelos para el destino actual",
+            "[Transporte] Buscar vuelos por precio",
+            "[Transporte] Comprobar regreso de la salida 0",
+            "[Transporte → Coordinación] 2 vuelos completos comprobados.",
+            "[Coordinación] Pedir a Alojamiento una estancia para completar el viaje",
+            "[Alojamiento] Buscar estancias por precio",
+            "[Alojamiento → Coordinación] 39 estancias comprobadas.",
+            "[Coordinación] Coste comprobado: vuelo 338.00 € + estancia 330.00 € = 668.00 €.",
+            "[Coordinación] La combinación supera el máximo autorizado; se pueden revisar vuelos, estancia, destino o fechas permitidas.",
+            "[Coordinación] Pedir a Destinos otra ciudad o fecha",
+            "[Destinos] Madrid · 2027-03-12 a 2027-03-15",
+            "[Coordinación] Pedir a Transporte vuelos para el destino actual",
+            "[Transporte] Buscar vuelos por precio",
+            "[Transporte] Comprobar regreso de la salida 0",
+            "[Transporte → Coordinación] 2 vuelos completos comprobados.",
+            "[Coordinación] Pedir a Alojamiento una estancia para completar el viaje",
+            "[Alojamiento] Buscar estancias por precio",
+            "[Alojamiento → Coordinación] 39 estancias comprobadas.",
+            "[Coordinación] Coste comprobado: vuelo 398.00 € + estancia 378.00 € = 776.00 €.",
+            "[Coordinación] La combinación supera el máximo autorizado; se pueden revisar vuelos, estancia, destino o fechas permitidas.",
+            "[Coordinación] Pedir a Destinos otra ciudad o fecha",
+            "[Destinos] Barcelona · 2027-03-02 a 2027-03-05",
+            "[Coordinación] Pedir a Transporte vuelos para el destino actual",
+            "[Transporte] Buscar vuelos por precio",
+            "[Transporte] Comparar los regresos de las dos primeras salidas",
+            "[Transporte → Coordinación] 4 vuelos completos comprobados.",
+            "[Coordinación] Pedir a Alojamiento una estancia para completar el viaje",
+            "[Alojamiento] Buscar estancias por precio",
+            "[Alojamiento → Coordinación] 39 estancias comprobadas.",
+            "[Coordinación] Coste comprobado: vuelo 290.00 € + estancia 210.00 € = 500.00 €.",
+            "[Coordinación] Revisar otras estancias del mismo destino conservando los vuelos",
+            "[Alojamiento] Buscar estancias por valoración",
+            "[Alojamiento → Coordinación] 39 estancias comprobadas.",
+            "[Coordinación] Coste comprobado: vuelo 290.00 € + estancia 210.00 € = 500.00 €.",
+            "[Coordinación] Revisar transporte del mismo destino con los costes de estancia observados",
+            "[Coordinación] Coste comprobado: vuelo 290.00 € + estancia 210.00 € = 500.00 €.",
+            "[Coordinación] Revisar transporte del mismo destino con los costes de estancia observados",
+            "[Coordinación] Coste comprobado: vuelo 290.00 € + estancia 210.00 € = 500.00 €.",
+            "[Coordinación] Se alcanzó el límite; se conservan los planes comprobados.",
+            "[Equipo] 11 consultas de datos y 25 decisiones de Qwen3."
+          ]
+        ]
+      ],
+      "balance": {
+        "titulo": "Ambos encontraron viaje. El agente único consiguió una opción 30.00 € más barata.",
+        "categoria": "Ambos consiguieron viaje; agente único más barato",
+        "ahorro": -30,
+        "metodos": [
+          {
+            "metodo": "Un agente con herramientas",
+            "total": 470,
+            "viable": true,
+            "consultas": 12,
+            "llamadas_modelo": 3,
+            "revisiones_invalidas": 0,
+            "hoteles_evitados": 0,
+            "cambios": 0
+          },
+          {
+            "metodo": "Equipo de cuatro agentes",
+            "total": 500,
+            "viable": true,
+            "consultas": 11,
+            "llamadas_modelo": 25,
+            "revisiones_invalidas": null,
+            "hoteles_evitados": 0,
+            "cambios": 0
+          }
+        ]
+      },
+      "segundos": 231.48
+    },
+    {
+      "id": "demo-20261116T003418Z-8cfcfb89-3",
+      "titulo": "Presupuesto insuficiente",
+      "origen": "LEN",
+      "adultos": 2,
+      "presupuesto": 100,
+      "gustos": "gastronomía",
+      "fechas": [
+        [
+          "2027-04-06",
+          "2027-04-09"
+        ],
+        [
+          "2027-04-16",
+          "2027-04-19"
+        ]
+      ],
+      "resultados": [
+        [
+          "Un agente con herramientas",
+          [
+            {
+              "aeropuerto": "MAD",
+              "ida": "2027-04-06",
+              "vuelta": "2027-04-09",
+              "diagnostico": {
+                "estado": "vuelo_supera_maximo",
+                "vuelos": 4,
+                "alojamientos": 0,
+                "vuelo_minimo": 276,
+                "limite_total": 100,
+                "consultas_hotel_evitadas": 1
+              },
+              "consultas_proveedor": 3,
+              "llamadas_revision": 1,
+              "estado": "Sin combinación comprobada",
+              "revision_estado": "valida",
+              "siguiente_decision": "Mantener la lista pendiente"
+            },
+            {
+              "aeropuerto": "VLC",
+              "ida": "2027-04-06",
+              "vuelta": "2027-04-09",
+              "diagnostico": {
+                "estado": "vuelo_supera_maximo",
+                "vuelos": 4,
+                "alojamientos": 0,
+                "vuelo_minimo": 314,
+                "limite_total": 100,
+                "consultas_hotel_evitadas": 1
+              },
+              "consultas_proveedor": 3,
+              "llamadas_revision": 1,
+              "estado": "Sin combinación comprobada",
+              "revision_estado": "valida",
+              "siguiente_decision": "Mantener la lista pendiente"
+            },
+            {
+              "aeropuerto": "BCN",
+              "ida": "2027-04-06",
+              "vuelta": "2027-04-09",
+              "diagnostico": {
+                "estado": "vuelo_supera_maximo",
+                "vuelos": 4,
+                "alojamientos": 0,
+                "vuelo_minimo": 278,
+                "limite_total": 100,
+                "consultas_hotel_evitadas": 1
+              },
+              "consultas_proveedor": 3,
+              "llamadas_revision": 0,
+              "estado": "Sin combinación comprobada"
+            }
+          ],
+          [],
+          [
+            "DEMO FICTICIA · Presupuesto insuficiente · 2 adultos · gustos: gastronomía · fechas: [('2027-04-06', '2027-04-09'), ('2027-04-16', '2027-04-19')]",
+            "Consulta elegida por Qwen3: Madrid · 06/04 a 09/04.",
+            "Los vuelos comprobados cuestan al menos 276.00 €, más que el máximo de 100.00 €. Python evita consultar el hotel; estas combinaciones no pueden encajar. Quedan otras rutas o fechas por comprobar.",
+            "Diagnóstico comprobado: Solo el vuelo comprobado cuesta desde 276.00 €, por encima del máximo de 100.00 €. No se consultó hotel: estas combinaciones no encajan. Otras opciones no están descartadas.",
+            "Objetivo elegido por Qwen3 (no garantiza el resultado): Buscar otra opción para comparar el coste de alojamiento.",
+            "Se conservan las propuestas pendientes. No se inventa una decisión del agente.",
+            "Consulta elegida por Qwen3: Valencia · 06/04 a 09/04.",
+            "Los vuelos comprobados cuestan al menos 314.00 €, más que el máximo de 100.00 €. Python evita consultar el hotel; estas combinaciones no pueden encajar. Quedan otras rutas o fechas por comprobar.",
+            "Diagnóstico comprobado: Solo el vuelo comprobado cuesta desde 314.00 €, por encima del máximo de 100.00 €. No se consultó hotel: estas combinaciones no encajan. Otras opciones no están descartadas.",
+            "Objetivo elegido por Qwen3 (no garantiza el resultado): Continuar con la siguiente propuesta del plan inicial.",
+            "Se conservan las propuestas pendientes. No se inventa una decisión del agente.",
+            "Consulta elegida por Qwen3: Barcelona · 06/04 a 09/04.",
+            "Los vuelos comprobados cuestan al menos 278.00 €, más que el máximo de 100.00 €. Python evita consultar el hotel; estas combinaciones no pueden encajar. Quedan otras rutas o fechas por comprobar.",
+            "Diagnóstico comprobado: Solo el vuelo comprobado cuesta desde 278.00 €, por encima del máximo de 100.00 €. No se consultó hotel: estas combinaciones no encajan. Otras opciones no están descartadas.",
+            "Las consultas realizadas no dieron un plan confirmado dentro del presupuesto. El límite no permite concluir que no exista en otros destinos o fechas.",
+            "Tiempo del agente único tras la propuesta inicial: 28.6 s."
+          ]
+        ],
+        [
+          "Equipo de cuatro agentes",
+          [
+            {
+              "destino": "MAD",
+              "aeropuerto": "MAD",
+              "ida": "2027-04-06",
+              "vuelta": "2027-04-09",
+              "consultas_proveedor": 3,
+              "siguiente_decision": "Pedir a Destinos otra ciudad o fecha",
+              "vuelo_minimo": 276,
+              "diagnostico": {
+                "estado": "sin_alojamiento",
+                "vuelo_minimo": 276
+              },
+              "medicion_equipo": {
+                "llamadas_modelo": 15,
+                "consultas": 8
+              }
+            },
+            {
+              "destino": "MAD",
+              "aeropuerto": "MAD",
+              "ida": "2027-04-16",
+              "vuelta": "2027-04-19",
+              "consultas_proveedor": 2,
+              "siguiente_decision": "Pedir a Destinos otra ciudad o fecha",
+              "vuelo_minimo": 386,
+              "diagnostico": {
+                "estado": "sin_alojamiento",
+                "vuelo_minimo": 386
+              }
+            },
+            {
+              "destino": "VLC",
+              "aeropuerto": "VLC",
+              "ida": "2027-04-06",
+              "vuelta": "2027-04-09",
+              "consultas_proveedor": 3,
+              "siguiente_decision": "Pedir a Transporte vuelos para el destino actual",
+              "vuelo_minimo": 314,
+              "diagnostico": {
+                "estado": "sin_alojamiento",
+                "vuelo_minimo": 314
+              }
+            }
+          ],
+          [],
+          [
+            "DEMO FICTICIA · Presupuesto insuficiente · 2 adultos · gustos: gastronomía · fechas: [('2027-04-06', '2027-04-09'), ('2027-04-16', '2027-04-19')]",
+            "[Coordinación] Pedir a Destinos otra ciudad o fecha",
+            "[Destinos] Madrid · 2027-04-06 a 2027-04-09",
+            "[Coordinación] Pedir a Transporte vuelos para el destino actual",
+            "[Transporte] Buscar vuelos por precio",
+            "[Transporte] Comparar los regresos de las dos primeras salidas",
+            "[Transporte → Coordinación] 4 vuelos completos comprobados.",
+            "[Coordinación] Pedir a Destinos otra ciudad o fecha",
+            "[Destinos] Madrid · 2027-04-16 a 2027-04-19",
+            "[Coordinación] Pedir a Transporte vuelos para el destino actual",
+            "[Transporte] Buscar vuelos por precio",
+            "[Transporte] Comprobar regreso de la salida 0",
+            "[Transporte → Coordinación] 2 vuelos completos comprobados.",
+            "[Coordinación] Pedir a Destinos otra ciudad o fecha",
+            "[Destinos] Valencia · 2027-04-06 a 2027-04-09",
+            "[Coordinación] Pedir a Transporte vuelos para el destino actual",
+            "[Transporte] Buscar vuelos por precio",
+            "[Transporte] Comparar los regresos de las dos primeras salidas",
+            "[Transporte → Coordinación] 4 vuelos completos comprobados.",
+            "[Coordinación] No quedan revisiones autorizadas dentro de los límites.",
+            "[Equipo] 8 consultas de datos y 15 decisiones de Qwen3."
+          ]
+        ]
+      ],
+      "balance": {
+        "titulo": "Ninguno consiguió un viaje con total confirmado dentro del presupuesto.",
+        "categoria": "Ninguno consiguió un viaje confirmado",
+        "ahorro": null,
+        "metodos": [
+          {
+            "metodo": "Un agente con herramientas",
+            "total": null,
+            "viable": false,
+            "consultas": 9,
+            "llamadas_modelo": 3,
+            "revisiones_invalidas": 0,
+            "hoteles_evitados": 3,
+            "cambios": 0
+          },
+          {
+            "metodo": "Equipo de cuatro agentes",
+            "total": null,
+            "viable": false,
+            "consultas": 8,
+            "llamadas_modelo": 15,
+            "revisiones_invalidas": null,
+            "hoteles_evitados": 0,
+            "cambios": 0
+          }
+        ]
+      },
+      "segundos": 169.52
+    },
+    {
+      "id": "demo-20261116T003418Z-8cfcfb89-4",
+      "titulo": "Grupo de cuatro, cinco noches",
+      "origen": "BIO",
+      "adultos": 4,
+      "presupuesto": 1800,
+      "gustos": "museos",
+      "fechas": [
+        [
+          "2027-05-04",
+          "2027-05-09"
+        ],
+        [
+          "2027-05-14",
+          "2027-05-19"
+        ]
+      ],
+      "resultados": [
+        [
+          "Un agente con herramientas",
+          [
+            {
+              "aeropuerto": "MAD",
+              "ida": "2027-05-04",
+              "vuelta": "2027-05-09",
+              "diagnostico": {
+                "estado": "con_ofertas",
+                "vuelos": 4,
+                "alojamientos": 39,
+                "vuelo_minimo": 532,
+                "alojamiento_minimo": 1164
+              },
+              "consultas_proveedor": 4,
+              "llamadas_revision": 1,
+              "impuestos_confirmados": true,
+              "vuelo": 532,
+              "alojamiento": 1164,
+              "total": 1696,
+              "revision_estado": "valida",
+              "siguiente_decision": "Mantener la lista pendiente"
+            },
+            {
+              "aeropuerto": "VLC",
+              "ida": "2027-05-04",
+              "vuelta": "2027-05-09",
+              "diagnostico": {
+                "estado": "con_ofertas",
+                "vuelos": 4,
+                "alojamientos": 39,
+                "vuelo_minimo": 608,
+                "alojamiento_minimo": 964
+              },
+              "consultas_proveedor": 4,
+              "llamadas_revision": 1,
+              "impuestos_confirmados": true,
+              "vuelo": 608,
+              "alojamiento": 964,
+              "total": 1572,
+              "revision_estado": "valida",
+              "siguiente_decision": "Mantener la lista pendiente"
+            },
+            {
+              "aeropuerto": "BCN",
+              "ida": "2027-05-04",
+              "vuelta": "2027-05-09",
+              "diagnostico": {
+                "estado": "con_ofertas",
+                "vuelos": 4,
+                "alojamientos": 39,
+                "vuelo_minimo": 536,
+                "alojamiento_minimo": 764
+              },
+              "consultas_proveedor": 4,
+              "llamadas_revision": 0,
+              "impuestos_confirmados": true,
+              "vuelo": 536,
+              "alojamiento": 764,
+              "total": 1300,
+              "siguiente_decision": "Objetivo cumplido: se detiene la búsqueda"
+            }
+          ],
+          [
+            {
+              "total": 1300,
+              "vuelo": 536,
+              "alojamiento": 764,
+              "nombre": "Hostales y albergues · Barrio exterior · Barcelona (ficticio)",
+              "ida": [
+                {
+                  "flight_number": "SIM-012",
+                  "airline": "Aerolínea ficticia",
+                  "departure_airport": {
+                    "id": "BIO",
+                    "name": "Bilbao",
+                    "time": "2027-05-04 16:00"
+                  },
+                  "arrival_airport": {
+                    "id": "BCN",
+                    "name": "Barcelona",
+                    "time": "2027-05-04 18:00"
+                  }
+                }
+              ],
+              "vuelta": [
+                {
+                  "flight_number": "SIM-022",
+                  "airline": "Aerolínea ficticia",
+                  "departure_airport": {
+                    "id": "BCN",
+                    "name": "Barcelona",
+                    "time": "2027-05-09 16:00"
+                  },
+                  "arrival_airport": {
+                    "id": "BIO",
+                    "name": "Bilbao",
+                    "time": "2027-05-09 18:00"
+                  }
+                }
+              ],
+              "impuestos_confirmados": true,
+              "enlace_vuelos": null,
+              "nota_alojamiento": 5.0,
+              "ciudad": "Barcelona",
+              "aeropuerto": "BCN",
+              "ida_fecha": "2027-05-04",
+              "vuelta_fecha": "2027-05-09"
+            },
+            {
+              "total": 1572,
+              "vuelo": 608,
+              "alojamiento": 964,
+              "nombre": "Hostales y albergues · Barrio exterior · Valencia (ficticio)",
+              "ida": [
+                {
+                  "flight_number": "SIM-012",
+                  "airline": "Aerolínea ficticia",
+                  "departure_airport": {
+                    "id": "BIO",
+                    "name": "Bilbao",
+                    "time": "2027-05-04 16:00"
+                  },
+                  "arrival_airport": {
+                    "id": "VLC",
+                    "name": "Valencia",
+                    "time": "2027-05-04 18:00"
+                  }
+                }
+              ],
+              "vuelta": [
+                {
+                  "flight_number": "SIM-022",
+                  "airline": "Aerolínea ficticia",
+                  "departure_airport": {
+                    "id": "VLC",
+                    "name": "Valencia",
+                    "time": "2027-05-09 16:00"
+                  },
+                  "arrival_airport": {
+                    "id": "BIO",
+                    "name": "Bilbao",
+                    "time": "2027-05-09 18:00"
+                  }
+                }
+              ],
+              "impuestos_confirmados": true,
+              "enlace_vuelos": null,
+              "nota_alojamiento": 5.0,
+              "ciudad": "Valencia",
+              "aeropuerto": "VLC",
+              "ida_fecha": "2027-05-04",
+              "vuelta_fecha": "2027-05-09"
+            },
+            {
+              "total": 1696,
+              "vuelo": 532,
+              "alojamiento": 1164,
+              "nombre": "Hostales y albergues · Barrio exterior · Madrid (ficticio)",
+              "ida": [
+                {
+                  "flight_number": "SIM-012",
+                  "airline": "Aerolínea ficticia",
+                  "departure_airport": {
+                    "id": "BIO",
+                    "name": "Bilbao",
+                    "time": "2027-05-04 16:00"
+                  },
+                  "arrival_airport": {
+                    "id": "MAD",
+                    "name": "Madrid",
+                    "time": "2027-05-04 18:00"
+                  }
+                }
+              ],
+              "vuelta": [
+                {
+                  "flight_number": "SIM-022",
+                  "airline": "Aerolínea ficticia",
+                  "departure_airport": {
+                    "id": "MAD",
+                    "name": "Madrid",
+                    "time": "2027-05-09 16:00"
+                  },
+                  "arrival_airport": {
+                    "id": "BIO",
+                    "name": "Bilbao",
+                    "time": "2027-05-09 18:00"
+                  }
+                }
+              ],
+              "impuestos_confirmados": true,
+              "enlace_vuelos": null,
+              "nota_alojamiento": 5.0,
+              "ciudad": "Madrid",
+              "aeropuerto": "MAD",
+              "ida_fecha": "2027-05-04",
+              "vuelta_fecha": "2027-05-09"
+            }
+          ],
+          [
+            "DEMO FICTICIA · Grupo de cuatro, cinco noches · 4 adultos · gustos: museos · fechas: [('2027-05-04', '2027-05-09'), ('2027-05-14', '2027-05-19')]",
+            "Consulta elegida por Qwen3: Madrid · 04/05 a 09/05.",
+            "Transporte: 4 idas y vueltas con precio, entre las opciones de ida consultadas.",
+            "Alojamiento: 39 tarifas con impuestos y 0 con impuestos por confirmar.",
+            "Coordinación: 150 combinaciones superan el presupuesto según la tarifa publicada.",
+            "Mejor combinación comprobada: 532.00 € de vuelo + 1164.00 € de estancia = 1696.00 €.",
+            "Diagnóstico comprobado: El total publicado está dentro del presupuesto; se pueden comparar otras opciones.",
+            "Objetivo elegido por Qwen3 (no garantiza el resultado): Continuar con la siguiente propuesta del plan inicial.",
+            "Se conservan las propuestas pendientes. No se inventa una decisión del agente.",
+            "Consulta elegida por Qwen3: Valencia · 04/05 a 09/05.",
+            "Transporte: 4 idas y vueltas con precio, entre las opciones de ida consultadas.",
+            "Alojamiento: 39 tarifas con impuestos y 0 con impuestos por confirmar.",
+            "Coordinación: 144 combinaciones superan el presupuesto según la tarifa publicada.",
+            "Mejor combinación comprobada: 608.00 € de vuelo + 964.00 € de estancia = 1572.00 €.",
+            "Diagnóstico comprobado: El total publicado está dentro del presupuesto; se pueden comparar otras opciones.",
+            "Objetivo elegido por Qwen3 (no garantiza el resultado): Continuar con la siguiente propuesta del plan inicial.",
+            "Se conservan las propuestas pendientes. No se inventa una decisión del agente.",
+            "Consulta elegida por Qwen3: Barcelona · 04/05 a 09/05.",
+            "Transporte: 4 idas y vueltas con precio, entre las opciones de ida consultadas.",
+            "Alojamiento: 39 tarifas con impuestos y 0 con impuestos por confirmar.",
+            "Coordinación: 110 combinaciones superan el presupuesto según la tarifa publicada.",
+            "Mejor combinación comprobada: 536.00 € de vuelo + 764.00 € de estancia = 1300.00 €.",
+            "Diagnóstico comprobado: El total publicado está dentro del presupuesto; se pueden comparar otras opciones.",
+            "Se alcanzó el número de opciones comprobadas solicitado; no se gastan más consultas.",
+            "Tiempo del agente único tras la propuesta inicial: 28.4 s."
+          ]
+        ],
+        [
+          "Equipo de cuatro agentes",
+          [
+            {
+              "destino": "MAD",
+              "aeropuerto": "MAD",
+              "ida": "2027-05-04",
+              "vuelta": "2027-05-09",
+              "consultas_proveedor": 3,
+              "siguiente_decision": "Pedir a Destinos otra ciudad o fecha",
+              "vuelo_minimo": 632,
+              "diagnostico": {
+                "estado": "con_ofertas"
+              },
+              "alojamiento_minimo": 1164,
+              "impuestos_confirmados": true,
+              "total": 1796,
+              "vuelo": 632,
+              "alojamiento": 1164,
+              "medicion_equipo": {
+                "llamadas_modelo": 25,
+                "consultas": 11
+              }
+            },
+            {
+              "destino": "MAD",
+              "aeropuerto": "MAD",
+              "ida": "2027-05-14",
+              "vuelta": "2027-05-19",
+              "consultas_proveedor": 3,
+              "siguiente_decision": "Pedir a Destinos otra ciudad o fecha",
+              "vuelo_minimo": 752,
+              "diagnostico": {
+                "estado": "con_ofertas"
+              },
+              "alojamiento_minimo": 1196,
+              "impuestos_confirmados": true,
+              "total": 1948,
+              "vuelo": 752,
+              "alojamiento": 1196
+            },
+            {
+              "destino": "VLC",
+              "aeropuerto": "VLC",
+              "ida": "2027-05-04",
+              "vuelta": "2027-05-09",
+              "consultas_proveedor": 5,
+              "siguiente_decision": "Revisar otras estancias del mismo destino conservando los vuelos",
+              "vuelo_minimo": 708,
+              "diagnostico": {
+                "estado": "con_ofertas"
+              },
+              "alojamiento_minimo": 964,
+              "impuestos_confirmados": true,
+              "total": 1672,
+              "vuelo": 708,
+              "alojamiento": 964
+            }
+          ],
+          [
+            {
+              "total": 1672,
+              "vuelo": 708,
+              "alojamiento": 964,
+              "nombre": "Hostales y albergues · Barrio exterior · Valencia (ficticio)",
+              "ida": [
+                {
+                  "flight_number": "SIM-011",
+                  "airline": "Aerolínea ficticia",
+                  "departure_airport": {
+                    "id": "BIO",
+                    "name": "Bilbao",
+                    "time": "2027-05-04 08:00"
+                  },
+                  "arrival_airport": {
+                    "id": "VLC",
+                    "name": "Valencia",
+                    "time": "2027-05-04 10:00"
+                  }
+                }
+              ],
+              "vuelta": [
+                {
+                  "flight_number": "SIM-022",
+                  "airline": "Aerolínea ficticia",
+                  "departure_airport": {
+                    "id": "VLC",
+                    "name": "Valencia",
+                    "time": "2027-05-09 16:00"
+                  },
+                  "arrival_airport": {
+                    "id": "BIO",
+                    "name": "Bilbao",
+                    "time": "2027-05-09 18:00"
+                  }
+                }
+              ],
+              "impuestos_confirmados": true,
+              "enlace_vuelos": null,
+              "nota_alojamiento": 5.0,
+              "ciudad": "Valencia",
+              "aeropuerto": "VLC",
+              "ida_fecha": "2027-05-04",
+              "vuelta_fecha": "2027-05-09"
+            },
+            {
+              "total": 1796,
+              "vuelo": 632,
+              "alojamiento": 1164,
+              "nombre": "Hostales y albergues · Barrio exterior · Madrid (ficticio)",
+              "ida": [
+                {
+                  "flight_number": "SIM-011",
+                  "airline": "Aerolínea ficticia",
+                  "departure_airport": {
+                    "id": "BIO",
+                    "name": "Bilbao",
+                    "time": "2027-05-04 08:00"
+                  },
+                  "arrival_airport": {
+                    "id": "MAD",
+                    "name": "Madrid",
+                    "time": "2027-05-04 10:00"
+                  }
+                }
+              ],
+              "vuelta": [
+                {
+                  "flight_number": "SIM-022",
+                  "airline": "Aerolínea ficticia",
+                  "departure_airport": {
+                    "id": "MAD",
+                    "name": "Madrid",
+                    "time": "2027-05-09 16:00"
+                  },
+                  "arrival_airport": {
+                    "id": "BIO",
+                    "name": "Bilbao",
+                    "time": "2027-05-09 18:00"
+                  }
+                }
+              ],
+              "impuestos_confirmados": true,
+              "enlace_vuelos": null,
+              "nota_alojamiento": 5.0,
+              "ciudad": "Madrid",
+              "aeropuerto": "MAD",
+              "ida_fecha": "2027-05-04",
+              "vuelta_fecha": "2027-05-09"
+            },
+            {
+              "total": 1948,
+              "vuelo": 752,
+              "alojamiento": 1196,
+              "nombre": "Hostales y albergues · Barrio exterior · Madrid (ficticio)",
+              "ida": [
+                {
+                  "flight_number": "SIM-011",
+                  "airline": "Aerolínea ficticia",
+                  "departure_airport": {
+                    "id": "BIO",
+                    "name": "Bilbao",
+                    "time": "2027-05-14 08:00"
+                  },
+                  "arrival_airport": {
+                    "id": "MAD",
+                    "name": "Madrid",
+                    "time": "2027-05-14 10:00"
+                  }
+                }
+              ],
+              "vuelta": [
+                {
+                  "flight_number": "SIM-022",
+                  "airline": "Aerolínea ficticia",
+                  "departure_airport": {
+                    "id": "MAD",
+                    "name": "Madrid",
+                    "time": "2027-05-19 16:00"
+                  },
+                  "arrival_airport": {
+                    "id": "BIO",
+                    "name": "Bilbao",
+                    "time": "2027-05-19 18:00"
+                  }
+                }
+              ],
+              "impuestos_confirmados": true,
+              "enlace_vuelos": null,
+              "nota_alojamiento": 5.0,
+              "ciudad": "Madrid",
+              "aeropuerto": "MAD",
+              "ida_fecha": "2027-05-14",
+              "vuelta_fecha": "2027-05-19"
+            }
+          ],
+          [
+            "DEMO FICTICIA · Grupo de cuatro, cinco noches · 4 adultos · gustos: museos · fechas: [('2027-05-04', '2027-05-09'), ('2027-05-14', '2027-05-19')]",
+            "[Coordinación] Pedir a Destinos otra ciudad o fecha",
+            "[Destinos] Madrid · 2027-05-04 a 2027-05-09",
+            "[Coordinación] Pedir a Transporte vuelos para el destino actual",
+            "[Transporte] Buscar vuelos por precio",
+            "[Transporte] Comprobar regreso de la salida 0",
+            "[Transporte → Coordinación] 2 vuelos completos comprobados.",
+            "[Coordinación] Pedir a Alojamiento una estancia para completar el viaje",
+            "[Alojamiento] Buscar estancias por precio",
+            "[Alojamiento → Coordinación] 39 estancias comprobadas.",
+            "[Coordinación] Coste comprobado: vuelo 632.00 € + estancia 1164.00 € = 1796.00 €.",
+            "[Coordinación] Pedir a Destinos otra ciudad o fecha",
+            "[Destinos] Madrid · 2027-05-14 a 2027-05-19",
+            "[Coordinación] Pedir a Transporte vuelos para el destino actual",
+            "[Transporte] Buscar vuelos por precio",
+            "[Transporte] Comprobar regreso de la salida 0",
+            "[Transporte → Coordinación] 2 vuelos completos comprobados.",
+            "[Coordinación] Pedir a Alojamiento una estancia para completar el viaje",
+            "[Alojamiento] Buscar estancias por precio",
+            "[Alojamiento → Coordinación] 39 estancias comprobadas.",
+            "[Coordinación] Coste comprobado: vuelo 752.00 € + estancia 1196.00 € = 1948.00 €.",
+            "[Coordinación] La combinación supera el máximo autorizado; se pueden revisar vuelos, estancia, destino o fechas permitidas.",
+            "[Coordinación] Pedir a Destinos otra ciudad o fecha",
+            "[Destinos] Valencia · 2027-05-04 a 2027-05-09",
+            "[Coordinación] Pedir a Transporte vuelos para el destino actual",
+            "[Transporte] Buscar vuelos por precio",
+            "[Transporte] Comprobar regreso de la salida 0",
+            "[Transporte → Coordinación] 2 vuelos completos comprobados.",
+            "[Coordinación] Pedir a Alojamiento una estancia para completar el viaje",
+            "[Alojamiento] Buscar estancias por precio",
+            "[Alojamiento → Coordinación] 39 estancias comprobadas.",
+            "[Coordinación] Coste comprobado: vuelo 708.00 € + estancia 964.00 € = 1672.00 €.",
+            "[Coordinación] Revisar transporte del mismo destino con los costes de estancia observados",
+            "[Transporte] Buscar vuelos por duración",
+            "[Transporte] Comprobar regreso de la salida 0",
+            "[Transporte → Coordinación] 2 vuelos completos comprobados.",
+            "[Coordinación] Coste comprobado: vuelo 708.00 € + estancia 964.00 € = 1672.00 €.",
+            "[Coordinación] Revisar otras estancias del mismo destino conservando los vuelos",
+            "[Coordinación] Se cierra con resultados parciales: límite del equipo alcanzado.",
+            "[Equipo] 11 consultas de datos y 25 decisiones de Qwen3."
+          ]
+        ]
+      ],
+      "balance": {
+        "titulo": "Ambos encontraron viaje. El agente único consiguió una opción 372.00 € más barata.",
+        "categoria": "Ambos consiguieron viaje; agente único más barato",
+        "ahorro": -372,
+        "metodos": [
+          {
+            "metodo": "Un agente con herramientas",
+            "total": 1300,
+            "viable": true,
+            "consultas": 12,
+            "llamadas_modelo": 3,
+            "revisiones_invalidas": 0,
+            "hoteles_evitados": 0,
+            "cambios": 0
+          },
+          {
+            "metodo": "Equipo de cuatro agentes",
+            "total": 1672,
+            "viable": true,
+            "consultas": 11,
+            "llamadas_modelo": 25,
+            "revisiones_invalidas": null,
+            "hoteles_evitados": 0,
+            "cambios": 0
+          }
+        ]
+      },
+      "segundos": 257.1
+    }
+  ]
+}

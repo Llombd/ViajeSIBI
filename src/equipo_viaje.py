@@ -4,9 +4,10 @@ import json
 
 from src.agent import ErrorOllama
 from src.ofertas_reales import (
-    ErrorConsultaOfertas, ErrorOfertas, combinar_ofertas, consultar_vuelos, extraer_alojamientos,
+    ErrorConsultaOfertas, ErrorOfertas, combinar_ofertas, consultar_vuelos, extraer_alojamientos, periodo_estancia,
 )
 from src.seleccion_viaje import CIUDADES
+from src.transporte import CIUDADES_ESPANA, MEDIOS_TRANSPORTE, consultar_terrestre, validar_medios
 
 
 class LimiteEquipo(Exception):
@@ -24,7 +25,7 @@ class AgenteRol:
         )}]
 
     def decidir(self, acciones, informe):
-        if self.equipo.llamadas_modelo >= 25:
+        if self.equipo.llamadas_modelo >= self.equipo.max_decisiones:
             raise LimiteEquipo
         esquema = {
             "type": "object", "properties": {
@@ -35,31 +36,40 @@ class AgenteRol:
             {"acciones": acciones, "informe": informe}, ensure_ascii=False, default=str,
         )})
         self.equipo.llamadas_modelo += 1
+        if self.equipo.progreso:
+            self.equipo.progreso(f"[{self.nombre}] Revisando los datos para elegir el siguiente paso…")
         texto = self.equipo.cliente.consultar_json([self.historial[0], self.historial[-1]], esquema)
         try:
             decision = json.loads(texto)
-            if set(decision) != {"accion"} or decision["accion"] not in acciones:
+            if (not isinstance(decision, dict) or set(decision) != {"accion"}
+                    or not isinstance(decision["accion"], str) or decision["accion"] not in acciones):
                 raise ValueError
         except (ValueError, TypeError):
             raise ErrorOllama(f"El agente de {self.nombre} devolvió una acción inválida.") from None
         self.historial.append({"role": "assistant", "content": texto})
         accion = decision["accion"]
-        self.equipo.registro.append(f"[{self.nombre}] {acciones[accion]}")
+        self.equipo.informar(f"[{self.nombre}] {acciones[accion]}")
         return accion
 
 
 class EquipoViaje:
-    def __init__(self, cliente, consultar, max_consultas=12):
+    def __init__(self, cliente, consultar, max_consultas=12, medios=("avion",), progreso=None, destinos_autorizados=None, max_decisiones=25, max_turnos=14):
         self.cliente = cliente
         self.proveedor = consultar
+        self.progreso = progreso
         self.max_consultas = max_consultas
+        self.max_decisiones = max_decisiones
+        self.max_turnos = max_turnos
+        self.turnos = 0
         self.consultas = 0
         self.llamadas_modelo = 0
         self.registro = []
         self.informes = []
+        self.medios = validar_medios(medios)
+        self.destinos_autorizados = set(CIUDADES) if destinos_autorizados is None else set(destinos_autorizados)
         self.coordinador = AgenteRol("Coordinación", (
             "Reparte el trabajo entre destinos, transporte y alojamiento. "
-            "Minimiza el coste conjunto de destino/fechas, vuelo y estancia. "
+            "Minimiza el coste conjunto de destino/fechas, transporte y estancia. "
             "Después de recibir ambos costes puedes volver a Transporte, a Alojamiento o a Destinos. "
             "Tras una consulta de cada especialista evalúa si merece la pena repetir o explorar otra ciudad. "
             "Evita repetir ordenaciones sin indicios de mejora. Si ya consultaste por precio y "
@@ -71,24 +81,32 @@ class EquipoViaje:
         ), self)
         self.destinos = AgenteRol("Destinos", (
             "Elige una ciudad y fechas según los gustos y los informes de los especialistas. "
-            "Ten en cuenta el coste conjunto, no solo el vuelo. "
+            "Ten en cuenta el coste conjunto, no solo el transporte. "
             "Con pocos intentos, prioriza otra ciudad cuando ya hay un total completo para la anterior. "
             "Repetir fechas de la misma ciudad es útil cuando faltan ofertas, hay una preferencia "
             "que la favorece o hay evidencia de variación de precios. El orden de candidatos "
             "presenta primero ciudades todavía no comprobadas, no una predicción de sus precios."
         ), self)
         self.transporte = AgenteRol("Transporte", (
-            "Decide cómo buscar vuelos y qué salidas comprobar. "
+            "Decide qué medios permitidos consultar: avión, tren o autobús, y qué salidas comprobar. "
+            "Compara el coste total de ida y vuelta; no asumas que un medio siempre cuesta menos. "
+            "Si un vuelo supera el máximo, considera los medios terrestres pendientes. "
             "Compara ambas salidas si no tienen precio completo y quedan consultas suficientes. "
             "Comparar una segunda salida cuesta una consulta y puede evitar fijar un vuelo caro. "
             "Devuelve tus resultados al coordinador después de una búsqueda."
         ), self)
         self.alojamiento = AgenteRol("Alojamiento", (
-            "Busca estancias con los filtros y compara su coste con los vuelos observados. "
+            "Busca estancias con los filtros y compara su coste con los transportes observados. "
             "El presupuesto restante es una referencia para evaluar el conjunto; "
             "el coordinador también puede pedir revisar el transporte. "
             "Si la estancia no encaja puedes revisar otra ordenación de resultados."
         ), self)
+
+    def informar(self, texto):
+        """Publica acciones y resultados observados, sin exponer peticiones ni claves."""
+        self.registro.append(texto)
+        if self.progreso:
+            self.progreso(texto)
 
     def consultar(self, parametros):
         if self.consultas >= self.max_consultas:
@@ -101,47 +119,64 @@ class EquipoViaje:
     def buscar_transporte(self, ruta, contexto, estado):
         vuelos = estado["vuelos"]
         ordenes = estado["ordenes_vuelos"]
-        if not ordenes or self.max_consultas - self.consultas < 2:
+        disponibles = {k: v for k, v in ordenes.items()
+                       if self.max_consultas - self.consultas >= (1 if k in ("tren", "autobus") else 2)}
+        if not disponibles:
             return vuelos
-        eleccion = self.transporte.decidir(dict(ordenes), {
-            **contexto, "vuelos_comprobados": [v[0] for v in vuelos],
+        eleccion = self.transporte.decidir(disponibles, {
+            **contexto, "transportes_comprobados": [
+                {"medio": v[1][0].get("medio", "avion"), "coste_grupo": v[0]} for v in vuelos],
             "consultas_disponibles": self.max_consultas - self.consultas,
         })
         ordenes.pop(eleccion)
+        if eleccion in ("tren", "autobus"):
+            nuevos = consultar_terrestre(self.consultar, ruta, eleccion)
+            vuelos.extend(v for v in nuevos if v not in vuelos)
+            self.informar(f"[Transporte → Coordinación] {MEDIOS_TRANSPORTE[eleccion]}: "
+                                 f"{len(nuevos)} opciones de ida y vuelta comprobadas.")
+            return vuelos
 
         def elegir(opciones):
-            disponibles = {
-                str(i): opcion for i, opcion in enumerate(opciones)
-                if opcion.get("flights") and opcion.get("departure_token")
-            }
-            if not disponibles:
-                return []
-            acciones = {i: f"Comprobar regreso de la salida {i}" for i in disponibles}
-            if len(disponibles) >= 2 and self.max_consultas - self.consultas >= 2:
-                acciones = {"ambas": "Comparar los regresos de las dos primeras salidas", **acciones}
-            indice = self.transporte.decidir(acciones, {
-                "salidas": {i: opcion["flights"] for i, opcion in disponibles.items()},
-                "objetivo": "Si está disponible ambas, compara las dos salidas para no descartar un regreso barato. "
-                            "Escoge una sola si hay una incompatibilidad con los gustos. "
-                            "Sin precio de regreso aún no hay total.",
-            })
-            if indice == "ambas":
-                return list(disponibles.values())[:2]
-            return [disponibles[indice]]
+            # La herramienta compara tarifas, igual que en el agente único.
+            # Qwen3 decide el medio y la búsqueda, no descarta una vuelta sin precio.
+            reserva_estancia = 0 if estado["alojamientos"] else 1
+            limite = min(2, max(0, self.max_consultas - self.consultas - reserva_estancia))
+            tokens = set()
+            elegidas = []
+            for opcion in opciones:
+                token = opcion.get("departure_token")
+                if opcion.get("flights") and token and token not in tokens and len(elegidas) < limite:
+                    tokens.add(token)
+                    elegidas.append(opcion)
+            self.informar(f"[Transporte] La herramienta comprobará hasta {len(elegidas)} regresos; "
+                          "todavía no son precios de ida y vuelta confirmados.")
+            return elegidas
 
         try:
             encontrados, pasos = consultar_vuelos(
                 self.consultar, {**ruta, "sort_by": int(eleccion)}, contexto["ida"], elegir,
             )
         except ErrorConsultaOfertas as error:
-            self.registro.append(f"[Transporte] {error}")
+            self.informar(f"[Transporte] {error}")
             return vuelos
         for vuelo in encontrados:
             if vuelo not in vuelos:
                 vuelos.append(vuelo)
-        self.registro.extend(f"[Transporte] {paso}" for paso in pasos)
-        self.registro.append(f"[Transporte → Coordinación] {len(vuelos)} vuelos completos comprobados.")
+        for paso in pasos:
+            self.informar(f"[Transporte] {paso}")
+        self.informar(f"[Transporte → Coordinación] {len(vuelos)} vuelos completos comprobados.")
         return vuelos
+
+    def actualizar_estancias(self, estado):
+        """Reabre solo consultas de hotel pendientes para los transportes observados."""
+        c = estado["contexto"]
+        periodos = list(dict.fromkeys(periodo_estancia(v) for v in estado["vuelos"]))
+        estado["periodos_estancia"] = periodos or [(str(c["ida"]), str(c["vuelta"]))]
+        consultadas = estado.setdefault("estancias_consultadas", set())
+        estado["ordenes_estancias"] = {
+            orden: texto for orden, texto in (("3", "Buscar estancias por precio"), ("8", "Buscar estancias por valoración"))
+            if any((periodo, orden) not in consultadas for periodo in estado["periodos_estancia"])
+        }
 
     def buscar_estancias(self, parametros, contexto, restante, estado):
         alojamientos = estado["alojamientos"]
@@ -150,19 +185,30 @@ class EquipoViaje:
             return alojamientos
         eleccion = self.alojamiento.decidir(dict(ordenes), {
             **contexto, "disponible_para_estancia": restante,
+            "fechas_locales_estancia": estado.get("periodos_estancia", []),
             "tarifas_observadas": [a[0] for a in alojamientos],
             "objetivo": "Devuelve resultados al coordinador tras esta consulta. Compara el coste conjunto.",
         })
         ordenes.pop(eleccion)
+        periodo = None
+        if "contexto" in estado:
+            periodo = next(p for p in estado["periodos_estancia"]
+                           if (p, eleccion) not in estado["estancias_consultadas"])
+            parametros = {**parametros, "check_in_date": periodo[0], "check_out_date": periodo[1]}
+            estado["estancias_consultadas"].add((periodo, eleccion))
+            self.actualizar_estancias(estado)
+            self.informar(f"[Alojamiento] Estancia: {periodo[0]} a {periodo[1]} (fechas locales del destino).")
         try:
             nuevos = extraer_alojamientos(self.consultar({**parametros, "sort_by": int(eleccion)}))
         except ErrorConsultaOfertas as error:
-            self.registro.append(f"[Alojamiento] {error}")
+            self.informar(f"[Alojamiento] {error}")
             return alojamientos
         for alojamiento in nuevos:
+            if periodo is not None:
+                alojamiento = (*alojamiento, periodo)
             if alojamiento not in alojamientos:
                 alojamientos.append(alojamiento)
-        self.registro.append(f"[Alojamiento → Coordinación] {len(alojamientos)} estancias comprobadas.")
+        self.informar(f"[Alojamiento → Coordinación] {len(alojamientos)} estancias comprobadas.")
         return alojamientos
 
     def planificar(self, origen, fechas, gustos, adultos, presupuesto, margen=0,
@@ -171,9 +217,10 @@ class EquipoViaje:
         vistos = set()
         actual = None
         primer_total = None
-        for _ in range(14):
-            if self.consultas >= self.max_consultas or self.llamadas_modelo >= 25:
-                self.registro.append("[Coordinación] Se alcanzó el límite; se conservan los planes comprobados.")
+        for _ in range(self.max_turnos):
+            if self.consultas >= self.max_consultas or self.llamadas_modelo >= self.max_decisiones:
+                self.informar("[Coordinación] Se ha alcanzado el límite de búsqueda. Se conservan las opciones "
+                                     "comprobadas; pueden quedar destinos, fechas o transportes sin consultar.")
                 break
             acciones = {}
             validos = {p["aeropuerto"] for p in planes
@@ -187,11 +234,15 @@ class EquipoViaje:
                 acciones["destino"] = "Pedir a Destinos otra ciudad o fecha"
             hotel_imposible = (actual and actual["alojamientos"] and not actual["ordenes_estancias"]
                                 and min(a[0] for a in actual["alojamientos"]) > presupuesto + margen)
-            if actual and not hotel_imposible and actual["ordenes_vuelos"] and (
-                    not actual["transporte_consultado"] or actual["estancia_consultada"]):
+            transportes_disponibles = actual and any(
+                self.max_consultas - self.consultas >= (1 if k in ("tren", "autobus") else 2)
+                for k in actual["ordenes_vuelos"])
+            if actual and not hotel_imposible and transportes_disponibles and (
+                    not actual["transporte_consultado"] or actual["estancia_consultada"]
+                    or not actual["vuelos"] or min(v[0] for v in actual["vuelos"]) > presupuesto + margen):
                 acciones["transporte"] = (
                     "Revisar transporte del mismo destino con los costes de estancia observados"
-                    if actual["estancia_consultada"] else "Pedir a Transporte vuelos para el destino actual"
+                    if actual["estancia_consultada"] else "Pedir a Transporte opciones para el destino actual"
                 )
             if actual and actual["ordenes_estancias"]:
                 minimo = min((v[0] for v in actual["vuelos"]), default=0)
@@ -201,11 +252,13 @@ class EquipoViaje:
                         if actual["estancia_consultada"] else "Pedir a Alojamiento una estancia para completar el viaje"
                     )
             if not acciones:
-                self.registro.append("[Coordinación] No quedan revisiones autorizadas dentro de los límites.")
+                self.informar("[Coordinación] No quedan revisiones autorizadas dentro de los límites.")
                 break
             try:
+                self.turnos += 1
                 accion = self.coordinador.decidir(acciones, {
                     "origen": origen, "adultos": adultos, "gustos": gustos,
+                    "medios_permitidos": self.medios,
                     "presupuesto": presupuesto, "margen": margen,
                     "consultas_disponibles": self.max_consultas - self.consultas,
                     "mejor_total_comprobado": min((p["total"] for p in planes), default=None),
@@ -229,14 +282,16 @@ class EquipoViaje:
                     )
                     candidatos = {
                         f"{codigo}:{i}": (codigo, periodo)
-                        for codigo in orden_destinos if codigo != origen
+                        for codigo in orden_destinos if codigo != origen and codigo in self.destinos_autorizados
+                        and ("avion" in self.medios or (origen in CIUDADES_ESPANA and codigo in CIUDADES_ESPANA))
                         for i, periodo in enumerate(fechas) if (codigo, periodo) not in vistos
                     }
                     if not candidatos:
                         break
                     elegido = self.destinos.decidir(
                         {k: f"{CIUDADES[c]} · {a} a {b}" for k, (c, (a, b)) in candidatos.items()},
-                        {"gustos": gustos, "informes": informes, "presupuesto": presupuesto,
+                        {"origen": origen, "adultos": adultos, "gustos": gustos, "informes": informes, "presupuesto": presupuesto,
+                         "medios_permitidos": self.medios,
                          "experiencia_orientativa": experiencia},
                     )
                     destino, (ida, vuelta) = candidatos[elegido]
@@ -246,9 +301,13 @@ class EquipoViaje:
                     actual = dict(
                         contexto=contexto, vuelos=[], alojamientos=[], transporte_consultado=False,
                         estancia_consultada=False,
-                        ordenes_vuelos={"2": "Buscar vuelos por precio", "5": "Buscar vuelos por duración"},
+                        ordenes_vuelos={**({"2": "Buscar vuelos por precio", "5": "Buscar vuelos por duración"}
+                                          if "avion" in self.medios else {}),
+                                        **{m: f"Buscar ida y vuelta en {MEDIOS_TRANSPORTE[m]}"
+                                           for m in self.medios if m != "avion" and origen in CIUDADES_ESPANA and destino in CIUDADES_ESPANA}},
                         ordenes_estancias={"3": "Buscar estancias por precio", "8": "Buscar estancias por valoración"},
                     )
+                    self.actualizar_estancias(actual)
                     informes.append(dict(destino=destino, aeropuerto=destino, ida=str(ida), vuelta=str(vuelta), consultas_proveedor=0))
                 elif accion == "transporte":
                     c = actual["contexto"]
@@ -257,6 +316,7 @@ class EquipoViaje:
                                 return_date=str(c["vuelta"]), adults=adultos, currency="EUR", hl="es", gl="es")
                     actual["transporte_consultado"] = True
                     actual["vuelos"] = self.buscar_transporte(ruta, {**c, "costes_comprobados": informes[-1]}, actual)
+                    self.actualizar_estancias(actual)
                     informes[-1]["vuelo_minimo"] = min((v[0] for v in actual["vuelos"]), default=None)
                     informes[-1]["diagnostico"] = dict(
                         estado="sin_alojamiento" if actual["vuelos"] else "sin_vuelos",
@@ -280,12 +340,13 @@ class EquipoViaje:
                         informes[-1]["impuestos_confirmados"] = mejor["impuestos_confirmados"]
                         informes[-1].update({campo: mejor[campo] for campo in ("total", "vuelo", "alojamiento")})
                         informes[-1]["diagnostico"] = {"estado": "con_ofertas"}
-                        self.registro.append(
-                            f"[Coordinación] Coste comprobado: vuelo {mejor['vuelo']:.2f} € + "
+                        self.informar(
+                            f"[Coordinación] Coste comprobado: {MEDIOS_TRANSPORTE[mejor['medio_transporte']]} "
+                            f"{mejor['vuelo']:.2f} € + "
                             f"estancia {mejor['alojamiento']:.2f} € = {mejor['total']:.2f} €."
                         )
                         if mejor["total"] > presupuesto + margen:
-                            self.registro.append(
+                            self.informar(
                                 "[Coordinación] La combinación supera el máximo autorizado; "
                                 "se pueden revisar vuelos, estancia, destino o fechas permitidas."
                             )
@@ -297,14 +358,17 @@ class EquipoViaje:
                         planes.append(dict(mejor, ciudad=CIUDADES[c["destino"]], aeropuerto=c["destino"],
                                            ida_fecha=c["ida"], vuelta_fecha=c["vuelta"]))
             except ErrorConsultaOfertas as error:
-                self.registro.append(f"[Herramienta] {error}")
+                self.informar(f"[Herramienta] {error}")
             except (ErrorOllama, ErrorOfertas, LimiteEquipo) as error:
-                self.registro.append("[Coordinación] Se cierra con resultados parciales: "
+                self.informar("[Coordinación] Se cierra con resultados parciales: "
                                      + (str(error) if isinstance(error, (ErrorOllama, ErrorOfertas)) else "límite del equipo alcanzado."))
                 break
+        else:
+            self.informar("[Coordinación] Se alcanzó el límite de turnos. Se conservan las opciones comprobadas; "
+                          "pueden quedar alternativas sin consultar.")
         if informes:
             informes[0]["medicion_equipo"] = {
                 "llamadas_modelo": self.llamadas_modelo, "consultas": self.consultas,
             }
-        self.registro.append(f"[Equipo] {self.consultas} consultas de datos y {self.llamadas_modelo} decisiones de Qwen3.")
+        self.informar(f"[Equipo] {self.consultas} consultas de datos y {self.llamadas_modelo} decisiones de Qwen3.")
         return sorted(planes, key=lambda p: p["total"]), self.registro, primer_total

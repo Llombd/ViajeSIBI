@@ -13,10 +13,90 @@ if importlib.util.find_spec("streamlit"):
 
 @unittest.skipUnless(importlib.util.find_spec("streamlit"), "Instala la dependencia opcional interfaz.")
 class TestInterfaz(unittest.TestCase):
+    def test_busqueda_real_ofrece_los_tres_medios_y_clave_protegida(self):
+        app = self.abrir()
+        medios = next(c for c in app.multiselect if c.label == "Medios de transporte permitidos")
+        self.assertEqual(medios.options, ["Avión", "Tren", "Autobús"])
+        campo = next(c for c in app.text_input if c.label == "Clave de API.SH")
+        self.assertEqual(campo.proto.type, 1)  # PASSWORD en el protocolo de Streamlit.
+        self.assertFalse(any(e.label == "Conexión de trenes y autobuses · API.SH" for e in app.expander))
+
+    def test_sin_clave_terrestre_no_hace_consultas_reales_de_tren(self):
+        app = self.abrir("clave-ficticia")
+        next(c for c in app.multiselect if c.label == "Medios de transporte permitidos").set_value(["tren"])
+        with (patch("src.interfaz_ofertas.ClienteOllama") as modelo,
+              patch("src.interfaz_ofertas.ClienteTransporteReal") as proveedor):
+            app.button[0].click().run()
+            modelo.assert_not_called()
+            proveedor.assert_not_called()
+        self.assertTrue(any("Introduce tu clave de API.SH" in w.value for w in app.warning))
+
+    def test_busqueda_simulada_solo_tren_muestra_estaciones_y_respeta_exclusion(self):
+        app = self.abrir()
+        app.session_state["apartado_viajesibi"] = "Demostraciones"
+        app.run()
+        app.radio[0].set_value("Búsqueda simulada").run()
+        app.selectbox[0].set_value("LEN")
+        next(c for c in app.multiselect if c.label == "Medios de transporte permitidos").set_value(["tren"])
+        next(c for c in app.number_input if c.label.startswith("Presupuesto por persona")).set_value(1000)
+
+        def modelo(mensajes, formato):
+            if "agente de Destinos" in mensajes[0]["content"]:
+                acciones = formato["properties"]["accion"]["enum"]
+                return '{"accion":"' + next((a for a in acciones if a.startswith("MAD:")), acciones[0]) + '"}'
+            return modelo_equipo(mensajes, formato)
+
+        with (patch("src.interfaz_ofertas.consultar_serpapi") as real,
+              patch("src.agent.ClienteOllama.consultar_json", side_effect=modelo)):
+            app.button[0].click().run()
+            real.assert_not_called()
+        self.assertFalse(app.exception)
+        planes = app.session_state["resultado_simulado"][0]
+        self.assertTrue(planes)
+        self.assertTrue(all(p["medio_transporte"] == "tren" for p in planes))
+        self.assertTrue(any("Operador de tren ficticio" in t.value for t in app.text))
+        self.assertFalse(app.get("link_button"))
+
+    def test_lista_de_transportes_vacia_no_ejecuta_busqueda(self):
+        app = self.abrir()
+        next(c for c in app.multiselect if c.label == "Medios de transporte permitidos").set_value([])
+        with patch("src.interfaz_ofertas.ClienteOllama") as modelo:
+            app.button[0].click().run()
+            modelo.assert_not_called()
+        self.assertTrue(any("Selecciona al menos un medio" in w.value for w in app.warning))
+
+    def test_busqueda_simulada_guardada_muestra_aviso_y_no_ofertas_reales(self):
+        self.abrir()
+        from src.datos_viaje import DatosViaje
+        DatosViaje().guardar_demostracion(([], ["DEMO FICTICIA · Presupuesto insuficiente"],
+                                          None, 100, "LEN", 2, 0, "prueba-simulada"))
+        app = AppTest.from_string(
+            'from src.interfaz_ofertas import mostrar_demostraciones\n'
+            'mostrar_demostraciones("Búsquedas guardadas")', default_timeout=10,
+        ).run()
+        self.assertFalse(app.exception)
+        self.assertTrue(app.selectbox[0].options[0].startswith("Simulación ·"))
+        self.assertTrue(any("No son ofertas reservables" in aviso.value for aviso in app.warning))
+        self.assertFalse(any("Precios de la consulta" in texto.value for texto in app.caption))
+
+    def test_busqueda_real_guardada_conserva_presentacion_real(self):
+        self.abrir()
+        from src.datos_viaje import DatosViaje
+        DatosViaje().guardar_demostracion(([], ["Consulta real guardada"],
+                                          None, 100, "LEN", 2, 0, "prueba-real"))
+        app = AppTest.from_string(
+            'from src.interfaz_ofertas import mostrar_demostraciones\n'
+            'mostrar_demostraciones("Búsquedas guardadas")', default_timeout=10,
+        ).run()
+        self.assertFalse(app.exception)
+        self.assertFalse(app.selectbox[0].options[0].startswith("Simulación ·"))
+        self.assertTrue(any("Precios de la consulta" in texto.value for texto in app.caption))
+
     def abrir(self, clave=""):
         temporal = TemporaryDirectory()
         self.addCleanup(temporal.cleanup)
         entorno = patch.dict("os.environ", {"SERPAPI_API_KEY": clave,
+                                          "APISH_KEY": "",
                                           "VIAJESIBI_DB": str(Path(temporal.name) / "perfil.sqlite3")})
         entorno.start()
         self.addCleanup(entorno.stop)
@@ -26,17 +106,17 @@ class TestInterfaz(unittest.TestCase):
 
     def test_pantalla_unica_sin_destino_ni_fechas_obligatorias(self):
         app = self.abrir("clave-ficticia")
-        self.assertIn("Planificar viaje", app.title[0].value)
+        self.assertIn("próximo viaje", app.title[0].value)
         self.assertEqual(app.radio[0].value, "Me da igual")
         self.assertFalse(app.date_input)
         self.assertFalse(app.sidebar.radio)
-        self.assertEqual([campo.label for campo in app.selectbox], ["¿Desde dónde sales?", "Valoración mínima de huéspedes"])
+        self.assertEqual([campo.label for campo in app.selectbox], ["¿Desde dónde sales?", "Ámbito del viaje", "Continente", "Valoración mínima de huéspedes"])
 
     def test_modos_de_fechas_muestran_solo_sus_campos(self):
         app = self.abrir("clave-ficticia")
         app.radio[0].set_value("Tengo un mes aproximado").run()
         self.assertFalse(app.date_input)
-        self.assertEqual(app.selectbox[1].label, "Mes aproximado")
+        self.assertTrue(any(c.label == "Mes aproximado" for c in app.selectbox))
         for modo in ("Tengo un intervalo flexible", "Tengo fechas exactas"):
             app.radio[0].set_value(modo).run()
             self.assertEqual(len(app.date_input), 2)
@@ -44,7 +124,7 @@ class TestInterfaz(unittest.TestCase):
 
     def test_busqueda_sin_fechas_usa_destino_elegido_por_modelo(self):
         app = self.abrir()
-        app.text_input[0].set_value("clave-ficticia").run()
+        next(c for c in app.text_input if c.label == "Clave de SerpApi").set_value("clave-ficticia").run()
         app.selectbox[0].set_value("VLC")
         with (
             patch("src.agent.ClienteOllama.consultar_json",
@@ -56,7 +136,7 @@ class TestInterfaz(unittest.TestCase):
         self.assertEqual(clave, "clave-ficticia")
         self.assertEqual(parametros["departure_id"], "VLC")
         self.assertEqual(parametros["arrival_id"], "OPO")
-        self.assertEqual(app.text_input[0].value, "clave-ficticia")
+        self.assertEqual(next(c for c in app.text_input if c.label == "Clave de SerpApi").value, "clave-ficticia")
         self.assertFalse(app.exception)
 
     def test_propone_fijar_aeropuerto_despues_de_dos_rechazos(self):
@@ -144,84 +224,16 @@ class TestInterfaz(unittest.TestCase):
         self.assertTrue(any("Hostales y albergues" in elemento.value for elemento in app.markdown))
         self.assertFalse(any(campo.label == "Clave de SerpApi" for campo in app.text_input))
 
-    def test_comparacion_usa_mismo_numero_de_intentos_y_puede_guardarse(self):
-        app = self.abrir("clave-ficticia")
-        app.session_state["apartado_viajesibi"] = "Comparar IA y agente"
-        app.run()
-        app.radio[0].set_value("Lista fija y planificador anterior").run()
-        app.selectbox[0].set_value("VLC")
-        next(campo for campo in app.number_input if campo.label.startswith("Presupuesto por persona")).set_value(100)
-        with (
-            patch("src.interfaz_ofertas.consultar_serpapi", return_value={}) as api,
-            patch("src.agent.ClienteOllama.consultar_json", side_effect=[
-                '{"busquedas":[{"aeropuerto":"OPO","fechas":0},{"aeropuerto":"PRG","fechas":0}]}',
-                '{"accion":"consultar","aeropuerto":"LIS","fechas":0,"motivo":"buscar_disponibilidad"}',
-            ]),
-        ):
-            app.button[0].click().run()
-        self.assertFalse(app.exception)
-        self.assertEqual(api.call_count, 3)
-        comparacion, _, _ = app.session_state["comparacion_real"]
-        self.assertEqual([[i["aeropuerto"] for i in fila[1]] for fila in comparacion],
-                         [["OPO", "PRG"], ["OPO", "LIS"]])
 
-        next(boton for boton in app.button if boton.label == "Guardar esta comparación").click().run()
-        app.session_state["apartado_viajesibi"] = "Demostraciones"
-        app.run()
-        app.radio[0].set_value("Comparaciones guardadas").run()
-        self.assertFalse(app.exception)
-        self.assertTrue(app.table)
 
-    def test_comparacion_real_reutiliza_la_consulta_del_primer_destino(self):
-        app = self.abrir("clave-ficticia")
-        app.session_state["apartado_viajesibi"] = "Comparar IA y agente"
-        app.run()
-        app.radio[0].set_value("Lista fija y planificador anterior").run()
-        app.selectbox[0].set_value("VLC")
-        with (
-            patch("src.interfaz_ofertas.consultar_serpapi", return_value={}) as api,
-            patch("src.agent.ClienteOllama.consultar_json", side_effect=[
-                '{"busquedas":[{"aeropuerto":"OPO","fechas":0},{"aeropuerto":"PRG","fechas":0}]}',
-                '{"accion":"consultar","aeropuerto":"LIS","fechas":0,"motivo":"buscar_disponibilidad"}',
-            ]),
-        ):
-            app.button[0].click().run()
-        self.assertFalse(app.exception)
-        self.assertIn("Comparación con ofertas reales", [titulo.value for titulo in app.subheader])
-        self.assertEqual([llamada.args[1]["arrival_id"] for llamada in api.call_args_list],
-                         ["OPO", "PRG", "LIS"])
-
-    def test_comparacion_simulada_separada_y_sin_api(self):
-        app = self.abrir()
-        app.session_state["apartado_viajesibi"] = "Demostraciones"
-        app.run()
-        app.radio[0].set_value("Comparación simulada").run()
-        app.radio[1].set_value("Lista fija y planificador anterior").run()
-        app.selectbox[0].set_value("VLC")
-        with (
-            patch("src.interfaz_ofertas.consultar_serpapi") as api,
-            patch("src.agent.ClienteOllama.consultar_json", side_effect=[
-                '{"busquedas":[{"aeropuerto":"OPO","fechas":0},{"aeropuerto":"PRG","fechas":0}]}',
-                '{"accion":"consultar","aeropuerto":"LIS","fechas":0,"motivo":"comparar_total"}',
-            ]),
-        ):
-            next(b for b in app.button if b.label == "Comparar estrategias").click().run()
-        api.assert_not_called()
-        self.assertFalse(app.exception)
-        self.assertIn("comparacion_simulada", app.session_state)
-        self.assertNotIn("comparacion_real", app.session_state)
-        self.assertIn("Cómo cambió la búsqueda del agente", [h.value for h in app.subheader])
-        self.assertFalse(any(c.label == "Clave de SerpApi" for c in app.text_input))
-        self.assertTrue(app.checkbox[0].disabled)
 
     def test_comparacion_explica_resultado_economico_antes_del_detalle(self):
         app = self.abrir("clave-ficticia")
-        app.session_state["apartado_viajesibi"] = "Comparar IA y agente"
+        app.session_state["apartado_viajesibi"] = "Evaluación"
         app.run()
-        app.radio[0].set_value("Lista fija y planificador anterior").run()
         intento = dict(aeropuerto="OPO", ida="2027-02-01", vuelta="2027-02-04",
                        total=900, vuelo=500, alojamiento=400, consultas_proveedor=3)
-        app.session_state["comparacion_real"] = (
+        app.session_state["comparacion_real_equipo"] = (
             [("Lista fija", [intento], [{"total": 900}], []),
              ("Agente adaptativo", [dict(intento, total=850)], [{"total": 850}], [])], 800, "prueba-balance")
         app.run()
@@ -230,50 +242,14 @@ class TestInterfaz(unittest.TestCase):
         self.assertIn("Ninguno consiguió un viaje con total confirmado dentro del presupuesto.",
                       [e.value for e in app.info])
 
-    def test_laboratorio_visible_sin_api_y_con_experiencia_persistente_vacia(self):
-        app = self.abrir()
-        app.session_state["apartado_viajesibi"] = "Aprendizaje"
-        with patch("src.interfaz_ofertas.consultar_serpapi") as api, patch("src.agent.ClienteOllama.consultar_json") as modelo:
-            app.run()
-            api.assert_not_called()
-            modelo.assert_not_called()
-        self.assertFalse(app.exception)
-        self.assertIn("Aprender de la experiencia", [h.value for h in app.header])
-        boton = next(b for b in app.button if b.label.startswith("Proponer una mejora"))
-        self.assertTrue(boton.disabled)
 
-    def test_defensa_muestra_roles_e_informes_sin_consumir_api(self):
-        app = self.abrir()
-        app.session_state["apartado_viajesibi"] = "Demostraciones"
-        app.run()
-        with patch("src.agent.ClienteOllama.consultar_json") as modelo, \
-             patch("src.interfaz_ofertas.consultar_serpapi") as api:
-            app.radio[0].set_value("Defender el proyecto").run()
-        self.assertFalse(app.exception)
-        modelo.assert_not_called()
-        api.assert_not_called()
-        self.assertTrue(any("Quién hace cada trabajo" in s.value for s in app.subheader))
-        self.assertTrue(any("Informe del piloto" == s.label for s in app.selectbox))
 
-    def test_informe_aprobado_muestra_ahorro_medido_y_coste_de_validar(self):
-        pares = []
-        for dia in (15,22):
-            base = dict(ida=f"2027-02-{dia}", viaje_encontrado=True, total=480,
-                        consultas=8, llamadas_modelo=2, segundos=10)
-            pares.append(dict(sin_memoria=base, con_memoria=dict(base, consultas=4, llamadas_modelo=1)))
-        informe = dict(propuesta={"hipotesis":"Priorizar éxitos repetidos"}, validacion=pares,
-                       adoptada=True, motivo_validacion="Mejora comprobada")
-        app = AppTest.from_string("from src.interfaz_aprendizaje import mostrar_informe\n"
-                                  + f"mostrar_informe({informe!r})").run()
-        self.assertFalse(app.exception)
-        self.assertTrue(any("16 → 8" in i.value for i in app.info))
-        self.assertTrue(any("24 consultas" in c.value for c in app.caption))
 
     def test_comparacion_nueva_muestra_resultados_del_equipo(self):
         import json
 
         app = self.abrir()
-        app.session_state["apartado_viajesibi"] = "Demostraciones"
+        app.session_state["apartado_viajesibi"] = "Evaluación"
         app.run()
         app.radio[0].set_value("Comparación simulada").run()
         app.selectbox[0].set_value("VLC")
@@ -292,3 +268,200 @@ class TestInterfaz(unittest.TestCase):
         self.assertTrue(app.table)
         resultados = app.session_state["comparacion_simulada_equipo"][0]
         self.assertEqual(resultados[1][0], "Equipo de cuatro agentes")
+
+    def test_navegacion_conserva_solo_busqueda_demos_y_evaluacion(self):
+        app = self.abrir()
+        self.assertEqual([tab.label for tab in app.tabs],
+                         ["Planificar viaje", "Demostraciones", "Evaluación"])
+        app.session_state["apartado_viajesibi"] = "Demostraciones"
+        app.run()
+        self.assertEqual(app.radio[0].options, ["Búsquedas guardadas", "Búsqueda simulada"])
+
+    def test_comparacion_real_se_guarda_y_reabre_sin_llamar_a_apis(self):
+        from src.datos_viaje import DatosViaje
+        app = self.abrir("clave-ficticia")
+        app.session_state["apartado_viajesibi"] = "Evaluación"
+        app.run()
+        app.selectbox[0].set_value("VLC")
+        intento = dict(aeropuerto="OPO", ida="2027-02-01", vuelta="2027-02-04",
+                       total=600, vuelo=200, alojamiento=400, consultas_proveedor=3)
+        resultados = [("Agente único", [intento], [{"total": 600}], ["Consulta guardada"]),
+                      ("Equipo de cuatro agentes", [intento], [{"total": 600}], ["Resultado del equipo"])]
+        with patch("src.interfaz_ofertas.comparar_un_agente_y_equipo", return_value=resultados) as comparar:
+            app.button[0].click().run()
+        self.assertEqual(comparar.call_count, 1)
+        self.assertFalse(app.exception)
+        next(b for b in app.button if b.label == "Guardar esta comparación").click().run()
+        self.assertEqual(len(DatosViaje().comparaciones_guardadas()), 1)
+        with (patch("src.interfaz_ofertas.consultar_serpapi") as api,
+              patch("src.interfaz_ofertas.ClienteOllama") as modelo):
+            app.radio[0].set_value("Comparaciones guardadas").run()
+            api.assert_not_called()
+            modelo.assert_not_called()
+        self.assertFalse(app.exception)
+        self.assertTrue(app.table)
+        self.assertTrue(any("Resultado del equipo" in e.value for e in app.markdown))
+
+    def test_comparacion_comparte_consultas_identicas_y_respeta_filtros(self):
+        app = self.abrir("clave-ficticia")
+        app.session_state["apartado_viajesibi"] = "Evaluación"
+        app.run()
+        app.selectbox[0].set_value("VLC")
+        peticion = dict(engine="google_flights", arrival_id="OPO")
+        def comparar(cliente, consultar, *args, **kwargs):
+            self.assertEqual(consultar(peticion), consultar(peticion))
+            return [("Agente único", [], [], []), ("Equipo de cuatro agentes", [], [], [])]
+        with (patch("src.interfaz_ofertas.comparar_un_agente_y_equipo", side_effect=comparar),
+              patch("src.interfaz_ofertas.consultar_serpapi", return_value={}) as api):
+            app.button[0].click().run()
+        self.assertFalse(app.exception)
+        self.assertEqual(api.call_count, 1)
+
+    def test_resumen_y_conexiones_reflejan_el_formulario(self):
+        app = self.abrir()
+        app.selectbox[0].set_value("LEN")
+        next(c for c in app.number_input if c.label == "Adultos").set_value(3)
+        next(c for c in app.number_input if c.label.startswith("Presupuesto por persona")).set_value(200)
+        app.run()
+        resumen = {m.label: m.value for m in app.metric}
+        self.assertEqual(resumen["Salida"], "León")
+        self.assertEqual(resumen["Viajeros y estancia"], "3 adultos · 3 noches")
+        self.assertEqual(resumen["Presupuesto del grupo"], "600 €")
+        for nombre in ("Clave de SerpApi", "Clave de API.SH"):
+            campo = next(c for c in app.text_input if c.label == nombre)
+            self.assertEqual(campo.proto.type, 1)
+
+    def test_tarjeta_provisional_no_se_presenta_como_viaje_confirmado(self):
+        from datetime import date
+        app = self.abrir("clave-ficticia")
+        plan = dict(ciudad="Madrid", total=121, vuelo=76, alojamiento=45,
+                    nombre="Alojamiento de prueba", ida_fecha=date(2027, 1, 12),
+                    vuelta_fecha=date(2027, 1, 15), ida=[], vuelta=[], impuestos_confirmados=False)
+        app.session_state["resultado_con_aprendizaje"] = (
+            [plan], [], 121, 800, "LEN", 2, 100, "tarjeta-provisional")
+        app.run()
+        self.assertFalse(app.exception)
+        self.assertTrue(any("Total provisional" in c.value for c in app.caption))
+        self.assertIn("No hay un viaje con total confirmado dentro del presupuesto entre las opciones consultadas.",
+                      [m.value for m in app.markdown])
+        self.assertEqual(next(m.value for m in app.metric if m.label == "Total por persona"), "60.50 €")
+
+    def test_datos_del_formulario_persisten_al_volver_de_otra_pestana(self):
+        app = self.abrir()
+        app.selectbox[0].set_value("LEN")
+        next(c for c in app.number_input if c.label == "Adultos").set_value(4)
+        next(c for c in app.number_input if c.label.startswith("Presupuesto por persona")).set_value(250)
+        next(c for c in app.text_input if c.label == "Gustos (opcional)").set_value("cultura, playa")
+        app.run()
+        app.session_state["apartado_viajesibi"] = "Demostraciones"
+        app.run()
+        app.session_state["apartado_viajesibi"] = "Planificar viaje"
+        app.run()
+        self.assertFalse(app.exception)
+        self.assertEqual(app.selectbox[0].value, "LEN")
+        self.assertEqual(next(c.value for c in app.number_input if c.label == "Adultos"), 4)
+        self.assertEqual(next(c.value for c in app.text_input if c.label == "Gustos (opcional)"), "cultura, playa")
+        self.assertEqual(next(m.value for m in app.metric if m.label == "Presupuesto del grupo"), "1000 €")
+
+    def test_avisa_al_cambiar_condiciones_sin_repetir_la_busqueda(self):
+        app = self.abrir("clave-ficticia")
+        app.selectbox[0].set_value("LEN")
+        with patch("src.interfaz_ofertas.planificar_con_alternativas", return_value=([], [], None)) as buscar:
+            app.button[0].click().run()
+            next(c for c in app.number_input if c.label.startswith("Presupuesto por persona")).set_value(100)
+            app.run()
+        self.assertFalse(app.exception)
+        self.assertEqual(buscar.call_count, 1)
+        self.assertTrue(any("pertenecen a la búsqueda anterior" in e.value for e in app.info))
+
+    def test_guardados_se_presentan_por_coste_sin_alterar_los_datos(self):
+        from datetime import date
+        app = self.abrir("clave-ficticia")
+        def plan(ciudad, total):
+            return dict(ciudad=ciudad, total=total, vuelo=total-100, alojamiento=100,
+                        nombre="Estancia de prueba", ida_fecha=date(2027, 2, 1),
+                        vuelta_fecha=date(2027, 2, 4), ida=[], vuelta=[])
+        originales = [plan("Lisboa", 700), plan("Oporto", 500), plan("Barcelona", 600)]
+        app.session_state["resultado_con_aprendizaje"] = (
+            originales, [], 700, 800, "LEN", 2, 100, "guardado-desordenado")
+        app.run()
+        self.assertFalse(app.exception)
+        tarjetas = [s.value for s in app.subheader if " · " in s.value and "€" in s.value]
+        self.assertEqual(tarjetas, ["Oporto · 500.00 €", "Barcelona · 600.00 €", "Lisboa · 700.00 €"])
+        self.assertEqual([p["total"] for p in app.session_state["resultado_con_aprendizaje"][0]], [700, 500, 600])
+
+    def test_busqueda_muestra_progreso_y_conserva_criterios_en_el_guardado(self):
+        from datetime import date
+        from src.datos_viaje import DatosViaje
+        app = self.abrir("clave-ficticia")
+        app.selectbox[0].set_value("LEN")
+        next(c for c in app.text_input if c.label == "Gustos (opcional)").set_value("cultura")
+        def buscar(*args, **kwargs):
+            kwargs["progreso"]("[Destinos] Se consulta Madrid.")
+            kwargs["progreso"]("[Coordinación] Coste comprobado: 600 €.")
+            a, b = args[3][0]
+            return [dict(ciudad="Madrid", total=600, vuelo=200, alojamiento=400,
+                         nombre="Estancia de prueba", ida_fecha=a, vuelta_fecha=b,
+                         ida=[], vuelta=[])], [], 600
+        with patch("src.interfaz_ofertas.planificar_con_alternativas", side_effect=buscar):
+            app.button[0].click().run()
+        self.assertFalse(app.exception)
+        self.assertTrue(any("[Destinos] Se consulta Madrid." in e.value for e in app.text))
+        self.assertTrue(any("Por qué se muestra esta opción" in e.value for e in app.markdown))
+        self.assertTrue(any("no ha sido verificada" in e.value for e in app.markdown))
+        next(b for b in app.button if b.label.startswith("Guardar esta búsqueda")).click().run()
+        guardado = DatosViaje().demostraciones()[0][1][0][0]
+        self.assertEqual(guardado["criterios_busqueda"]["gustos"], ["cultura"])
+        self.assertTrue(guardado["criterios_busqueda"]["fechas_consultables"])
+
+    def test_nacional_fija_continente_y_no_ofrece_combinaciones_imposibles(self):
+        app = self.abrir("clave-ficticia")
+        app.selectbox[0].set_value("LEN")
+        next(c for c in app.selectbox if c.label == "Continente").set_value("asia")
+        app.run()
+        with (patch("src.interfaz_ofertas.ClienteOllama") as modelo,
+              patch("src.interfaz_ofertas.consultar_serpapi") as api):
+            next(c for c in app.selectbox if c.label == "Ámbito del viaje").set_value("nacional").run()
+        self.assertFalse(app.exception)
+        modelo.assert_not_called()
+        api.assert_not_called()
+        continente = next(c for c in app.selectbox if c.label == "Continente")
+        self.assertEqual(continente.value, "europa")
+        self.assertEqual(continente.options, ["Europa"])
+        self.assertTrue(continente.disabled)
+
+    def test_ambito_se_envia_al_planificador_y_se_conserva_en_los_criterios(self):
+        app = self.abrir("clave-ficticia")
+        app.selectbox[0].set_value("LEN")
+        next(c for c in app.selectbox if c.label == "Ámbito del viaje").set_value("nacional")
+        with patch("src.interfaz_ofertas.planificar_con_alternativas", return_value=([], [], None)) as planificar:
+            app.button[0].click().run()
+        self.assertFalse(app.exception)
+        self.assertEqual(planificar.call_args.kwargs["ambito"], "nacional")
+        self.assertEqual(app.session_state["resultado_con_aprendizaje_condiciones"]["ambito"], "nacional")
+
+    def test_continentes_disponibles_y_filtro_se_envia_al_planificador(self):
+        app = self.abrir("clave-ficticia")
+        app.selectbox[0].set_value("LEN")
+        selector = next(c for c in app.selectbox if c.label == "Continente")
+        self.assertEqual(selector.options, ["Sin preferencia", "Europa", "Asia", "América", "África", "Oceanía"])
+        selector.set_value("asia")
+        with patch("src.interfaz_ofertas.planificar_con_alternativas", return_value=([], [], None)) as buscar:
+            app.button[0].click().run()
+        self.assertFalse(app.exception)
+        self.assertEqual(buscar.call_args.kwargs["continente"], "asia")
+        self.assertEqual(app.session_state["resultado_con_aprendizaje_condiciones"]["continente"], "asia")
+
+    def test_continente_nacional_cambia_con_el_origen_y_se_desbloquea_al_salir(self):
+        app = self.abrir()
+        app.selectbox[0].set_value("NRT")
+        next(c for c in app.selectbox if c.label == "Ámbito del viaje").set_value("nacional")
+        app.run()
+        self.assertFalse(app.exception)
+        self.assertEqual(next(c.value for c in app.selectbox if c.label == "Continente"), "asia")
+        app.selectbox[0].set_value("LEN").run()
+        self.assertEqual(next(c.value for c in app.selectbox if c.label == "Continente"), "europa")
+        next(c for c in app.selectbox if c.label == "Ámbito del viaje").set_value("internacional").run()
+        continente = next(c for c in app.selectbox if c.label == "Continente")
+        self.assertFalse(continente.disabled)
+        self.assertIn("Asia", continente.options)

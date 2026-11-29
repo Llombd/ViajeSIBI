@@ -1,6 +1,6 @@
 """Catálogo ficticio para practicar la planificación sin servicios externos."""
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 def consultar_catalogo_ficticio(parametros):
     """Devuelve el mismo formato que SerpApi a partir de tarifas sintéticas."""
@@ -8,6 +8,30 @@ def consultar_catalogo_ficticio(parametros):
     from src.seleccion_viaje import CIUDADES
 
     adultos = parametros["adults"]
+    if parametros["engine"] == "transporte_terrestre":
+        from src.transporte import CIUDADES_ESPANA
+        origen, destino, medio = parametros["departure_id"], parametros["arrival_id"], parametros["medio"]
+        if (origen not in CIUDADES_ESPANA or destino not in CIUDADES_ESPANA or origen == destino
+                or medio not in ("tren", "autobus")):
+            return {"ofertas": []}
+        # Tarifas sintéticas reproducibles, no horarios ni rutas de operadores reales.
+        semilla = sum(map(ord, origen + destino))
+        base = (28 if medio == "autobus" else 42) + semilla % 65
+        fecha = date.fromisoformat(parametros["outbound_date"])
+        precio = (base + 6 * fecha.weekday()) * adultos
+
+        def tramo(a, b, dia):
+            inicio = datetime.fromisoformat(dia + "T09:00")
+            duracion = (240 if medio == "autobus" else 120) + semilla % 180
+            return [{"medio": medio, "operador": f"Operador de {medio} ficticio",
+                     "departure_station": {"id": a, "name": CIUDADES[a], "time": inicio.isoformat()},
+                     "arrival_station": {"id": b, "name": CIUDADES[b],
+                                         "time": (inicio + timedelta(minutes=duracion)).isoformat()}}]
+
+        return {"ofertas": [{"tipo_datos": "ficticios", "medio": medio, "moneda": "EUR",
+                             "viajeros": adultos, "ida_vuelta": True, "total_grupo": precio,
+                             "ida": tramo(origen, destino, parametros["outbound_date"]),
+                             "vuelta": tramo(destino, origen, parametros["return_date"])}]}
     if parametros["engine"] == "google_hotels":
         ciudad = parametros["q"]
         entrada = date.fromisoformat(parametros["check_in_date"])

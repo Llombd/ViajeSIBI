@@ -19,6 +19,20 @@ class ClienteDePrueba:
 
 
 class TestCompararEquipo(unittest.TestCase):
+    def test_comparacion_respeta_medios_y_limite_de_consultas(self):
+        from unittest.mock import Mock
+        proveedor = Mock(side_effect=consultar_catalogo_ficticio)
+        resultados = comparar_un_agente_y_equipo(
+            ClienteDePrueba(), proveedor, "VLC",
+            [(date(2027, 3, 2), date(2027, 3, 5))], "cultura", 2, 800,
+            medios=("tren", "autobus"),
+        )
+        for resultado in resultados:
+            self.assertLessEqual(medir_resultado(resultado, 800)["consultas"], 12)
+            for plan in resultado[2]:
+                self.assertIn(plan["medio_transporte"], ("tren", "autobus"))
+        self.assertFalse(any(c.args[0]["engine"] == "google_flights" for c in proveedor.call_args_list))
+
     def test_compara_resultados_y_cuenta_decisiones_de_los_cuatro_roles(self):
         resultados = comparar_un_agente_y_equipo(
             ClienteDePrueba(), consultar_catalogo_ficticio, "VLC",

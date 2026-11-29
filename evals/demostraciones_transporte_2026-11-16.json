@@ -1,0 +1,517 @@
+{
+  "modelo": "qwen3:4b",
+  "datos": "ficticios",
+  "fecha_utc": "2026-11-16T01:43:36.863236+00:00",
+  "casos": [
+    {
+      "titulo": "Solo tren",
+      "origen": "LEN",
+      "adultos": 2,
+      "fechas": [
+        [
+          "2027-03-02",
+          "2027-03-05"
+        ]
+      ],
+      "presupuesto": 1000,
+      "medios": [
+        "tren"
+      ],
+      "planes": [
+        {
+          "total": 360,
+          "vuelo": 108,
+          "alojamiento": 252,
+          "nombre": "Hostales y albergues · Barrio exterior · Valladolid (ficticio)",
+          "ida": [
+            {
+              "medio": "tren",
+              "operador": "Operador de tren ficticio",
+              "departure_station": {
+                "id": "LEN",
+                "name": "León",
+                "time": "2027-03-02T09:00:00"
+              },
+              "arrival_station": {
+                "id": "VLL",
+                "name": "Valladolid",
+                "time": "2027-03-02T12:41:00"
+              }
+            }
+          ],
+          "vuelta": [
+            {
+              "medio": "tren",
+              "operador": "Operador de tren ficticio",
+              "departure_station": {
+                "id": "VLL",
+                "name": "Valladolid",
+                "time": "2027-03-05T09:00:00"
+              },
+              "arrival_station": {
+                "id": "LEN",
+                "name": "León",
+                "time": "2027-03-05T12:41:00"
+              }
+            }
+          ],
+          "impuestos_confirmados": true,
+          "enlace_vuelos": null,
+          "nota_alojamiento": 5.0,
+          "medio_transporte": "tren",
+          "ciudad": "Valladolid",
+          "aeropuerto": "VLL",
+          "ida_fecha": "2027-03-02",
+          "vuelta_fecha": "2027-03-05"
+        },
+        {
+          "total": 490,
+          "vuelo": 220,
+          "alojamiento": 270,
+          "nombre": "Hostales y albergues · Barrio exterior · Valencia (ficticio)",
+          "ida": [
+            {
+              "medio": "tren",
+              "operador": "Operador de tren ficticio",
+              "departure_station": {
+                "id": "LEN",
+                "name": "León",
+                "time": "2027-03-02T09:00:00"
+              },
+              "arrival_station": {
+                "id": "VLC",
+                "name": "Valencia",
+                "time": "2027-03-02T12:32:00"
+              }
+            }
+          ],
+          "vuelta": [
+            {
+              "medio": "tren",
+              "operador": "Operador de tren ficticio",
+              "departure_station": {
+                "id": "VLC",
+                "name": "Valencia",
+                "time": "2027-03-05T09:00:00"
+              },
+              "arrival_station": {
+                "id": "LEN",
+                "name": "León",
+                "time": "2027-03-05T12:32:00"
+              }
+            }
+          ],
+          "impuestos_confirmados": true,
+          "enlace_vuelos": null,
+          "nota_alojamiento": 5.0,
+          "medio_transporte": "tren",
+          "ciudad": "Valencia",
+          "aeropuerto": "VLC",
+          "ida_fecha": "2027-03-02",
+          "vuelta_fecha": "2027-03-05"
+        },
+        {
+          "total": 512,
+          "vuelo": 182,
+          "alojamiento": 330,
+          "nombre": "Hostales y albergues · Barrio exterior · Madrid (ficticio)",
+          "ida": [
+            {
+              "medio": "tren",
+              "operador": "Operador de tren ficticio",
+              "departure_station": {
+                "id": "LEN",
+                "name": "León",
+                "time": "2027-03-02T09:00:00"
+              },
+              "arrival_station": {
+                "id": "MAD",
+                "name": "Madrid",
+                "time": "2027-03-02T12:13:00"
+              }
+            }
+          ],
+          "vuelta": [
+            {
+              "medio": "tren",
+              "operador": "Operador de tren ficticio",
+              "departure_station": {
+                "id": "MAD",
+                "name": "Madrid",
+                "time": "2027-03-05T09:00:00"
+              },
+              "arrival_station": {
+                "id": "LEN",
+                "name": "León",
+                "time": "2027-03-05T12:13:00"
+              }
+            }
+          ],
+          "impuestos_confirmados": true,
+          "enlace_vuelos": null,
+          "nota_alojamiento": 5.0,
+          "medio_transporte": "tren",
+          "ciudad": "Madrid",
+          "aeropuerto": "MAD",
+          "ida_fecha": "2027-03-02",
+          "vuelta_fecha": "2027-03-05"
+        }
+      ],
+      "traza": [
+        "DEMO FICTICIA · Solo tren · medios permitidos: ('tren',)",
+        "[Coordinación] Pedir a Destinos otra ciudad o fecha",
+        "[Destinos] Madrid · 2027-03-02 a 2027-03-05",
+        "[Coordinación] Pedir a Transporte opciones para el destino actual",
+        "[Transporte] Buscar ida y vuelta en Tren",
+        "[Transporte → Coordinación] Tren: 1 opciones de ida y vuelta comprobadas.",
+        "[Coordinación] Pedir a Alojamiento una estancia para completar el viaje",
+        "[Alojamiento] Buscar estancias por precio",
+        "[Alojamiento → Coordinación] 39 estancias comprobadas.",
+        "[Coordinación] Coste comprobado: Tren 182.00 € + estancia 330.00 € = 512.00 €.",
+        "[Coordinación] Revisar otras estancias del mismo destino conservando los vuelos",
+        "[Alojamiento] Buscar estancias por valoración",
+        "[Alojamiento → Coordinación] 39 estancias comprobadas.",
+        "[Coordinación] Coste comprobado: Tren 182.00 € + estancia 330.00 € = 512.00 €.",
+        "[Coordinación] Pedir a Destinos otra ciudad o fecha",
+        "[Destinos] Valencia · 2027-03-02 a 2027-03-05",
+        "[Coordinación] Pedir a Transporte opciones para el destino actual",
+        "[Transporte] Buscar ida y vuelta en Tren",
+        "[Transporte → Coordinación] Tren: 1 opciones de ida y vuelta comprobadas.",
+        "[Coordinación] Pedir a Alojamiento una estancia para completar el viaje",
+        "[Alojamiento] Buscar estancias por precio",
+        "[Alojamiento → Coordinación] 39 estancias comprobadas.",
+        "[Coordinación] Coste comprobado: Tren 220.00 € + estancia 270.00 € = 490.00 €.",
+        "[Coordinación] Pedir a Destinos otra ciudad o fecha",
+        "[Destinos] Valladolid · 2027-03-02 a 2027-03-05",
+        "[Coordinación] Pedir a Transporte opciones para el destino actual",
+        "[Transporte] Buscar ida y vuelta en Tren",
+        "[Transporte → Coordinación] Tren: 1 opciones de ida y vuelta comprobadas.",
+        "[Coordinación] Pedir a Alojamiento una estancia para completar el viaje",
+        "[Alojamiento] Buscar estancias por precio",
+        "[Alojamiento → Coordinación] 39 estancias comprobadas.",
+        "[Coordinación] Coste comprobado: Tren 108.00 € + estancia 252.00 € = 360.00 €.",
+        "[Coordinación] Revisar otras estancias del mismo destino conservando los vuelos",
+        "[Alojamiento] Buscar estancias por valoración",
+        "[Alojamiento → Coordinación] 39 estancias comprobadas.",
+        "[Coordinación] Coste comprobado: Tren 108.00 € + estancia 252.00 € = 360.00 €.",
+        "[Coordinación] Cerrar con las ofertas ya comprobadas",
+        "[Equipo] 8 consultas de datos y 23 decisiones de Qwen3."
+      ],
+      "informes": [
+        {
+          "destino": "MAD",
+          "aeropuerto": "MAD",
+          "ida": "2027-03-02",
+          "vuelta": "2027-03-05",
+          "consultas_proveedor": 3,
+          "siguiente_decision": "Pedir a Destinos otra ciudad o fecha",
+          "vuelo_minimo": 182,
+          "diagnostico": {
+            "estado": "con_ofertas"
+          },
+          "alojamiento_minimo": 330,
+          "impuestos_confirmados": true,
+          "total": 512,
+          "vuelo": 182,
+          "alojamiento": 330,
+          "medicion_equipo": {
+            "llamadas_modelo": 23,
+            "consultas": 8
+          }
+        },
+        {
+          "destino": "VLC",
+          "aeropuerto": "VLC",
+          "ida": "2027-03-02",
+          "vuelta": "2027-03-05",
+          "consultas_proveedor": 2,
+          "siguiente_decision": "Pedir a Destinos otra ciudad o fecha",
+          "vuelo_minimo": 220,
+          "diagnostico": {
+            "estado": "con_ofertas"
+          },
+          "alojamiento_minimo": 270,
+          "impuestos_confirmados": true,
+          "total": 490,
+          "vuelo": 220,
+          "alojamiento": 270
+        },
+        {
+          "destino": "VLL",
+          "aeropuerto": "VLL",
+          "ida": "2027-03-02",
+          "vuelta": "2027-03-05",
+          "consultas_proveedor": 3,
+          "siguiente_decision": "Cerrar con las ofertas ya comprobadas",
+          "vuelo_minimo": 108,
+          "diagnostico": {
+            "estado": "con_ofertas"
+          },
+          "alojamiento_minimo": 252,
+          "impuestos_confirmados": true,
+          "total": 360,
+          "vuelo": 108,
+          "alojamiento": 252
+        }
+      ]
+    },
+    {
+      "titulo": "Comparar medios",
+      "origen": "LEN",
+      "adultos": 2,
+      "fechas": [
+        [
+          "2027-03-02",
+          "2027-03-05"
+        ]
+      ],
+      "presupuesto": 500,
+      "medios": [
+        "avion",
+        "tren",
+        "autobus"
+      ],
+      "planes": [
+        {
+          "total": 394,
+          "vuelo": 184,
+          "alojamiento": 210,
+          "nombre": "Hostales y albergues · Barrio exterior · Barcelona (ficticio)",
+          "ida": [
+            {
+              "medio": "tren",
+              "operador": "Operador de tren ficticio",
+              "departure_station": {
+                "id": "LEN",
+                "name": "León",
+                "time": "2027-03-02T09:00:00"
+              },
+              "arrival_station": {
+                "id": "BCN",
+                "name": "Barcelona",
+                "time": "2027-03-02T12:14:00"
+              }
+            }
+          ],
+          "vuelta": [
+            {
+              "medio": "tren",
+              "operador": "Operador de tren ficticio",
+              "departure_station": {
+                "id": "BCN",
+                "name": "Barcelona",
+                "time": "2027-03-05T09:00:00"
+              },
+              "arrival_station": {
+                "id": "LEN",
+                "name": "León",
+                "time": "2027-03-05T12:14:00"
+              }
+            }
+          ],
+          "impuestos_confirmados": true,
+          "enlace_vuelos": null,
+          "nota_alojamiento": 5.0,
+          "medio_transporte": "tren",
+          "ciudad": "Barcelona",
+          "aeropuerto": "BCN",
+          "ida_fecha": "2027-03-02",
+          "vuelta_fecha": "2027-03-05"
+        },
+        {
+          "total": 490,
+          "vuelo": 220,
+          "alojamiento": 270,
+          "nombre": "Hostales y albergues · Barrio exterior · Valencia (ficticio)",
+          "ida": [
+            {
+              "medio": "tren",
+              "operador": "Operador de tren ficticio",
+              "departure_station": {
+                "id": "LEN",
+                "name": "León",
+                "time": "2027-03-02T09:00:00"
+              },
+              "arrival_station": {
+                "id": "VLC",
+                "name": "Valencia",
+                "time": "2027-03-02T12:32:00"
+              }
+            }
+          ],
+          "vuelta": [
+            {
+              "medio": "tren",
+              "operador": "Operador de tren ficticio",
+              "departure_station": {
+                "id": "VLC",
+                "name": "Valencia",
+                "time": "2027-03-05T09:00:00"
+              },
+              "arrival_station": {
+                "id": "LEN",
+                "name": "León",
+                "time": "2027-03-05T12:32:00"
+              }
+            }
+          ],
+          "impuestos_confirmados": true,
+          "enlace_vuelos": null,
+          "nota_alojamiento": 5.0,
+          "medio_transporte": "tren",
+          "ciudad": "Valencia",
+          "aeropuerto": "VLC",
+          "ida_fecha": "2027-03-02",
+          "vuelta_fecha": "2027-03-05"
+        },
+        {
+          "total": 512,
+          "vuelo": 182,
+          "alojamiento": 330,
+          "nombre": "Hostales y albergues · Barrio exterior · Madrid (ficticio)",
+          "ida": [
+            {
+              "medio": "tren",
+              "operador": "Operador de tren ficticio",
+              "departure_station": {
+                "id": "LEN",
+                "name": "León",
+                "time": "2027-03-02T09:00:00"
+              },
+              "arrival_station": {
+                "id": "MAD",
+                "name": "Madrid",
+                "time": "2027-03-02T12:13:00"
+              }
+            }
+          ],
+          "vuelta": [
+            {
+              "medio": "tren",
+              "operador": "Operador de tren ficticio",
+              "departure_station": {
+                "id": "MAD",
+                "name": "Madrid",
+                "time": "2027-03-05T09:00:00"
+              },
+              "arrival_station": {
+                "id": "LEN",
+                "name": "León",
+                "time": "2027-03-05T12:13:00"
+              }
+            }
+          ],
+          "impuestos_confirmados": true,
+          "enlace_vuelos": null,
+          "nota_alojamiento": 5.0,
+          "medio_transporte": "tren",
+          "ciudad": "Madrid",
+          "aeropuerto": "MAD",
+          "ida_fecha": "2027-03-02",
+          "vuelta_fecha": "2027-03-05"
+        }
+      ],
+      "traza": [
+        "DEMO FICTICIA · Comparar medios · medios permitidos: ('avion', 'tren', 'autobus')",
+        "[Coordinación] Pedir a Destinos otra ciudad o fecha",
+        "[Destinos] Madrid · 2027-03-02 a 2027-03-05",
+        "[Coordinación] Pedir a Transporte opciones para el destino actual",
+        "[Transporte] Buscar ida y vuelta en Tren",
+        "[Transporte → Coordinación] Tren: 1 opciones de ida y vuelta comprobadas.",
+        "[Coordinación] Pedir a Alojamiento una estancia para completar el viaje",
+        "[Alojamiento] Buscar estancias por precio",
+        "[Alojamiento → Coordinación] 39 estancias comprobadas.",
+        "[Coordinación] Coste comprobado: Tren 182.00 € + estancia 330.00 € = 512.00 €.",
+        "[Coordinación] La combinación supera el máximo autorizado; se pueden revisar vuelos, estancia, destino o fechas permitidas.",
+        "[Coordinación] Pedir a Destinos otra ciudad o fecha",
+        "[Destinos] Valencia · 2027-03-02 a 2027-03-05",
+        "[Coordinación] Pedir a Transporte opciones para el destino actual",
+        "[Transporte] Buscar ida y vuelta en Tren",
+        "[Transporte → Coordinación] Tren: 1 opciones de ida y vuelta comprobadas.",
+        "[Coordinación] Pedir a Alojamiento una estancia para completar el viaje",
+        "[Alojamiento] Buscar estancias por precio",
+        "[Alojamiento → Coordinación] 39 estancias comprobadas.",
+        "[Coordinación] Coste comprobado: Tren 220.00 € + estancia 270.00 € = 490.00 €.",
+        "[Coordinación] Pedir a Destinos otra ciudad o fecha",
+        "[Destinos] Barcelona · 2027-03-02 a 2027-03-05",
+        "[Coordinación] Pedir a Transporte opciones para el destino actual",
+        "[Transporte] Buscar ida y vuelta en Tren",
+        "[Transporte → Coordinación] Tren: 1 opciones de ida y vuelta comprobadas.",
+        "[Coordinación] Pedir a Alojamiento una estancia para completar el viaje",
+        "[Alojamiento] Buscar estancias por precio",
+        "[Alojamiento → Coordinación] 39 estancias comprobadas.",
+        "[Coordinación] Coste comprobado: Tren 184.00 € + estancia 210.00 € = 394.00 €.",
+        "[Coordinación] Revisar otras estancias del mismo destino conservando los vuelos",
+        "[Alojamiento] Buscar estancias por valoración",
+        "[Alojamiento → Coordinación] 39 estancias comprobadas.",
+        "[Coordinación] Coste comprobado: Tren 184.00 € + estancia 210.00 € = 394.00 €.",
+        "[Coordinación] Revisar transporte del mismo destino con los costes de estancia observados",
+        "[Transporte] Buscar vuelos por precio",
+        "[Transporte] Comprobar regreso de la salida 0",
+        "[Transporte → Coordinación] 3 vuelos completos comprobados.",
+        "[Coordinación] Coste comprobado: Tren 184.00 € + estancia 210.00 € = 394.00 €.",
+        "[Coordinación] Revisar transporte del mismo destino con los costes de estancia observados",
+        "[Transporte] Buscar vuelos por duración",
+        "[Coordinación] Se cierra con resultados parciales: límite del equipo alcanzado.",
+        "[Equipo] 10 consultas de datos y 25 decisiones de Qwen3."
+      ],
+      "informes": [
+        {
+          "destino": "MAD",
+          "aeropuerto": "MAD",
+          "ida": "2027-03-02",
+          "vuelta": "2027-03-05",
+          "consultas_proveedor": 2,
+          "siguiente_decision": "Pedir a Destinos otra ciudad o fecha",
+          "vuelo_minimo": 182,
+          "diagnostico": {
+            "estado": "con_ofertas"
+          },
+          "alojamiento_minimo": 330,
+          "impuestos_confirmados": true,
+          "total": 512,
+          "vuelo": 182,
+          "alojamiento": 330,
+          "medicion_equipo": {
+            "llamadas_modelo": 25,
+            "consultas": 10
+          }
+        },
+        {
+          "destino": "VLC",
+          "aeropuerto": "VLC",
+          "ida": "2027-03-02",
+          "vuelta": "2027-03-05",
+          "consultas_proveedor": 2,
+          "siguiente_decision": "Pedir a Destinos otra ciudad o fecha",
+          "vuelo_minimo": 220,
+          "diagnostico": {
+            "estado": "con_ofertas"
+          },
+          "alojamiento_minimo": 270,
+          "impuestos_confirmados": true,
+          "total": 490,
+          "vuelo": 220,
+          "alojamiento": 270
+        },
+        {
+          "destino": "BCN",
+          "aeropuerto": "BCN",
+          "ida": "2027-03-02",
+          "vuelta": "2027-03-05",
+          "consultas_proveedor": 6,
+          "siguiente_decision": "Revisar transporte del mismo destino con los costes de estancia observados",
+          "vuelo_minimo": 184,
+          "diagnostico": {
+            "estado": "con_ofertas"
+          },
+          "alojamiento_minimo": 210,
+          "impuestos_confirmados": true,
+          "total": 394,
+          "vuelo": 184,
+          "alojamiento": 210
+        }
+      ]
+    }
+  ]
+}

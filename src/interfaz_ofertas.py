@@ -12,192 +12,323 @@ import streamlit as st
 from src.agent import ClienteOllama, ErrorOllama
 from src.comparar_equipo import comparar_un_agente_y_equipo
 from src.balance_comparacion import balance_comparacion
-from src.interfaz_aprendizaje import mostrar_aprendizaje
-from src.interfaz_evidencia import mostrar_evidencia
-from src.memoria_busquedas import MemoriaBusquedas, contexto_viaje
 from src.datos_viaje import DatosViaje
+from src.explicaciones import explicar_opcion
+from src.geografia import AMBITOS, AMBITOS_VISIBLES, CONTINENTES, destinos_del_ambito
+from src.destinos import CONTINENTE_DESTINO
 from src.demo_ofertas import consultar_catalogo_ficticio
+from src.transporte import MEDIOS_TRANSPORTE
+from src.transporte_real import ClienteTransporteReal
 from src.ofertas_reales import ErrorOfertas, TIPOS_ALOJAMIENTO, consultar_con_filtros, consultar_serpapi
-from src.seleccion_viaje import diagnosticar, CIUDADES, comparar_estrategias, evaluar_comparacion, intervalos, planificar_con_alternativas
+from src.seleccion_viaje import diagnosticar, CIUDADES, evaluar_comparacion, intervalos, planificar_con_alternativas
 
 
 def guardar_clave_sesion():
     st.session_state.clave_serpapi = st.session_state.campo_serpapi
 
 
+def guardar_clave_terrestre():
+    st.session_state.clave_apish = st.session_state.campo_apish
+
+
+def aplicar_estilo():
+    """Estilo visual; los controles siguen siendo los nativos y accesibles de Streamlit."""
+    st.markdown("""<style>
+    .stApp {background-color: #f4f7f9;}
+    [data-testid="stMainBlockContainer"] {max-width: 1180px; padding-top: 4.5rem;}
+    h1, h2, h3 {letter-spacing: -.025em;}
+    .stApp h3 {font-size: 1.2rem; line-height: 1.4;}
+    .stApp h1 {color: #173b43 !important;}
+    [class*="st-key-viajesibi_card"],
+    [data-testid="stColumn"]:has([class*="st-key-viajesibi_panel_"]) {background: white; border-radius: 16px;
+        border-color: #dde7eb; box-shadow: 0 3px 16px rgba(23,59,67,.035);}
+    .stTabs [role="tab"][aria-selected="true"] {color: #087f72 !important;}
+    [data-baseweb="tab-highlight"] {background-color: #087f72 !important;}
+    [data-testid="stMetricValue"] {font-size: 1.55rem !important;}
+    [data-testid="stCaptionContainer"] {line-height: 1.5;}
+    [data-baseweb="tab-list"] {gap: 1.6rem; margin-bottom: 1rem;}
+    button[kind="primary"] {background: #087f72; border-color: #087f72; min-height: 3rem;}
+    button[kind="primary"]:hover {background: #06675d; border-color: #06675d;}
+    .viajesibi-marca {color: #087f72; font-size: .75rem; font-weight: 700;
+        letter-spacing: .15em; margin-bottom: .4rem;}
+    @media (max-width: 640px) {
+        [data-testid="stMainBlockContainer"] {padding: 4.5rem 1rem 1.3rem;}
+        [data-baseweb="tab-list"] {gap: .7rem;}
+    }
+    </style>""", unsafe_allow_html=True)
+
+
+def mostrar_conexiones(simulada):
+    if simulada:
+        return "", ""
+    clave = os.getenv("SERPAPI_API_KEY", "")
+    terrestre = os.getenv("APISH_KEY", "")
+    with st.container(border=True, key="viajesibi_card_conexion"):
+        st.subheader("Conexión para ofertas reales")
+        st.caption("Las claves se conservan solo durante esta sesión. No se guardan con tus búsquedas.")
+        vuelos, trenes = st.columns(2)
+        with vuelos:
+            if clave:
+                st.success("SerpApi · clave disponible")
+            else:
+                st.session_state.setdefault("campo_serpapi", st.session_state.get("clave_serpapi", ""))
+                clave = st.text_input("Clave de SerpApi", type="password", key="campo_serpapi",
+                                      on_change=guardar_clave_sesion)
+            st.caption("Para consultar vuelos y alojamiento.")
+        with trenes:
+            if terrestre:
+                st.success("API.SH · clave disponible")
+            else:
+                st.session_state.setdefault("campo_apish", st.session_state.get("clave_apish", ""))
+                terrestre = st.text_input("Clave de API.SH", type="password", key="campo_apish",
+                                          on_change=guardar_clave_terrestre)
+            st.caption("Necesaria si eliges tren o autobús. Proveedor independiente con datos de Omio.")
+    return clave, terrestre
+
+
 def mostrar_ofertas():
-    st.title("🧳 Planificar viaje")
-    st.caption("Un equipo de agentes busca destinos, vuelos y alojamiento según tus condiciones.")
+    # Streamlit elimina el estado de widgets que no se dibujan al cambiar de
+    # pestaña. Se conservan explícitamente los campos de esta sesión, sin SQLite.
+    for clave in list(st.session_state):
+        if clave.startswith("viajesibi_form_") or clave == "fijar_salida":
+            st.session_state[clave] = st.session_state[clave]
+    aplicar_estilo()
+    st.markdown('<div class="viajesibi-marca">VIAJESIBI · TU VIAJE COMPLETO</div>', unsafe_allow_html=True)
+    st.title("¿Dónde será tu próximo viaje?")
+    st.write("Tú eliges las condiciones. El equipo busca destino, transporte y alojamiento y compara el precio total.")
     with st.expander("Cómo trabaja el equipo"):
         st.write("Coordinación reparte el trabajo. Destinos propone ciudades y fechas. "
-                 "Transporte comprueba vuelos. Alojamiento compara estancias con los vuelos observados. "
+                 "Transporte consulta los medios permitidos y disponibles en el modo elegido. "
+                 "Alojamiento compara estancias con los transportes observados. "
                  "Cada rol usa Qwen3 con instrucciones e historial propios. "
-                 "El coordinador puede volver a vuelos o estancias del mismo destino, cambiar fechas permitidas o pedir otra ciudad. Se compara siempre el total y las decisiones aparecen en la traza.")
-        st.caption("La comparación y el laboratorio conservan su protocolo anterior de un planificador, "
-                   "para que sus resultados sigan siendo interpretables.")
-    planificar, comparacion, demos, aprendizaje = st.tabs(
-        ("Planificar viaje", "Comparar IA y agente", "Demostraciones", "Aprendizaje"),
+                 "El coordinador puede volver a transportes o estancias del mismo destino, cambiar fechas permitidas o pedir otra ciudad. Se compara siempre el total y las decisiones aparecen en la traza.")
+    planificar, demos, evaluacion = st.tabs(
+        ("Planificar viaje", "Demostraciones", "Evaluación"),
         key="apartado_viajesibi", on_change="rerun",
     )
     if planificar.open:
         with planificar:
             mostrar_formulario()
-    elif comparacion.open:
-        with comparacion:
-            st.info("Mismo Qwen3 y las mismas ofertas. Compara un agente con herramientas frente al equipo de cuatro agentes.")
-            st.caption("Esta comparación mide el valor de revisar la búsqueda. No demuestra superioridad frente a todas las IA o buscadores.")
-            mostrar_formulario(comparar=True)
-    elif aprendizaje.open:
-        with aprendizaje:
-            mostrar_aprendizaje()
     elif demos.open:
         with demos:
-            with st.expander("Cómo explicar el proyecto sin ver el código"):
-                st.write("El encargo es encontrar un viaje con un presupuesto y unas prioridades. "
-                         "El destino lo propone Qwen3; los precios los comprueban las herramientas.")
-                st.write("Después de cada consulta, el agente puede revisar el destino o las fechas. "
-                         "Se ve qué dato recibió, qué decidió comprobar y qué resultado obtuvo.")
-                st.write("La utilidad se mide por viajes conseguidos dentro del presupuesto, coste de esos viajes "
-                         "y consultas necesarias. Un cambio de destino por sí solo no demuestra una mejora.")
-                st.caption("La comparación controla las condiciones: mismo modelo, datos, filtros y máximo de intentos. "
-                           "Una IA con herramientas también puede funcionar como agente. No se compara contra todas las IA del mercado.")
-            modo = st.radio("Qué quieres mostrar",
-                            ("Búsquedas guardadas", "Comparaciones guardadas", "Búsqueda simulada", "Comparación simulada", "Defender el proyecto"), horizontal=True)
-            if modo == "Defender el proyecto":
-                mostrar_evidencia()
-            elif modo in ("Búsqueda simulada", "Comparación simulada"):
-                st.warning("Qwen3 planifica con vuelos, alojamientos y precios ficticios, sin usar SerpApi.")
-                mostrar_formulario(simulada=True, comparar=modo == "Comparación simulada")
+            st.caption("Reproduce una búsqueda guardada o ejecuta el mismo equipo con datos ficticios sin gastar API.")
+            modo = st.radio("Qué quieres mostrar", ("Búsquedas guardadas", "Búsqueda simulada"), horizontal=True)
+            if modo == "Búsqueda simulada":
+                st.warning("Qwen3 planifica con transporte, alojamientos y precios ficticios, sin usar las APIs.")
+                mostrar_formulario(simulada=True)
             else:
                 mostrar_demostraciones(modo)
+    elif evaluacion.open:
+        with evaluacion:
+            st.info("Compara un agente con herramientas frente al equipo de cuatro agentes, usando el mismo Qwen3 y condiciones.")
+            st.caption("Se miden coste, cumplimiento del presupuesto, consultas y decisiones. El resultado puede favorecer a cualquiera de los métodos.")
+            modo = st.radio("Qué quieres evaluar", (
+                "Comparación real", "Comparación simulada", "Comparaciones guardadas",
+            ), horizontal=True)
+            if modo == "Comparaciones guardadas":
+                mostrar_demostraciones(modo)
+            else:
+                simulada = modo == "Comparación simulada"
+                if simulada:
+                    st.warning("La comparación usa ofertas ficticias. No consume las APIs.")
+                mostrar_formulario(simulada=simulada, comparar=True)
 
 
 def mostrar_formulario(simulada=False, comparar=False):
-    comparar_equipo = comparar and st.radio(
-        "Qué métodos comparar", ("Un agente y equipo de cuatro", "Lista fija y planificador anterior"),
-        horizontal=True,
-    ) == "Un agente y equipo de cuatro"
-    clave = os.getenv("SERPAPI_API_KEY")
-    if not simulada and not clave:
-        with st.container(border=True):
-            st.subheader("Conexión con SerpApi")
-            st.session_state.setdefault("campo_serpapi", st.session_state.get("clave_serpapi", ""))
-            clave = st.text_input("Clave de SerpApi", type="password", key="campo_serpapi", on_change=guardar_clave_sesion)
-            st.caption("La clave dura esta sesión. Para conservarla, configura SERPAPI_API_KEY al iniciar la app.")
+    # Formularios real, simulado y de evaluación mantienen sus propios datos.
+    def campo(nombre):
+        return f"viajesibi_form_{simulada}_{comparar}_{nombre}"
+
     if "perfil_ofertas" not in st.session_state:
         st.session_state.perfil_ofertas = DatosViaje().prioridades_ofertas()
     perfil = st.session_state.perfil_ofertas
     st.session_state.setdefault("fijar_salida", perfil.get("origen_fijo", False))
-    with st.container(border=True):
-        st.subheader("Aeropuerto de salida")
-        origen = st.selectbox("¿Desde dónde sales?", list(CIUDADES), index=list(CIUDADES).index(perfil["origen"]) if perfil.get("origen") in CIUDADES else None,
-                              format_func=CIUDADES.__getitem__)
-        origen_fijo = st.checkbox("Solo quiero salir desde este aeropuerto",
-                                  key="fijar_salida", disabled=comparar)
-        st.caption("En la comparación, ambos métodos mantienen este aeropuerto." if comparar else
-                   "Si dejas esta opción desmarcada, se pueden probar aeropuertos alternativos cuando estén disponibles.")
+    izquierda, derecha = st.columns(2, gap="small", border=True)
+    with izquierda:
+        with st.container(key="viajesibi_panel_salida"):
+            st.caption("01 · PUNTO DE PARTIDA")
+            st.subheader("Ciudad de salida")
+            origen = st.selectbox("¿Desde dónde sales?", list(CIUDADES), index=list(CIUDADES).index(perfil["origen"]) if perfil.get("origen") in CIUDADES else None,
+                                  format_func=CIUDADES.__getitem__, key=campo("origen"))
+            if campo("ambito") in st.session_state and st.session_state[campo("ambito")] not in AMBITOS_VISIBLES:
+                st.session_state[campo("ambito")] = "cualquiera"
+            ambito = st.selectbox("Ámbito del viaje", list(AMBITOS_VISIBLES),
+                                  format_func=AMBITOS.__getitem__, key=campo("ambito"))
+            if ambito == "nacional":
+                # En un viaje nacional el destino permanece en el país de origen:
+                # su continente no es una preferencia que se pueda contradecir.
+                continente_fijo = CONTINENTE_DESTINO[origen] if origen else "cualquiera"
+                st.session_state[campo("continente")] = continente_fijo
+                continente = st.selectbox("Continente", [continente_fijo],
+                                          format_func=CONTINENTES.__getitem__, key=campo("continente"), disabled=True)
+                st.caption("Viaje nacional: el continente queda fijado por tu país de salida."
+                           if origen else "Elige la ciudad de salida para fijar el continente del viaje nacional.")
+            else:
+                continente = st.selectbox("Continente", list(CONTINENTES),
+                                          format_func=CONTINENTES.__getitem__, key=campo("continente"))
+            st.caption("Nacional significa el mismo país de salida; internacional, otro país. "
+                       "El continente filtra los destinos. Hay 42 ciudades configuradas, no todas las ciudades del mundo.")
+            st.caption("El hotel se consulta desde la llegada al destino hasta la salida de vuelta. Un vuelo nocturno puede cambiar el número de noches de alojamiento.")
+            origen_fijo = st.checkbox("Solo quiero salir desde esta ciudad",
+                                      key="fijar_salida", disabled=comparar)
+            st.caption("En la comparación, ambos métodos mantienen esta ciudad de salida." if comparar else
+                       "Si dejas esta opción desmarcada, se pueden probar ciudades con aeropuertos alternativos cuando estén disponibles. El traslado no está incluido.")
 
-    with st.container(border=True):
-        st.subheader("Fechas del viaje")
-        hoy = date.today()
-        modo = st.radio("¿Cuándo quieres viajar?", (
-            "Me da igual", "Tengo un mes aproximado", "Tengo un intervalo flexible", "Tengo fechas exactas",
-        ))
-        st.caption("Con fechas exactas, las alternativas mantienen esos días. Con un mes o intervalo flexible, "
-                   "el agente puede probar otros días dentro del periodo indicado.")
-        primera, segunda = st.columns(2)
-        ida, vuelta = hoy + timedelta(days=7), hoy + timedelta(days=60)
-        if modo == "Tengo fechas exactas":
-            ida = primera.date_input("Ida", value=hoy + timedelta(days=30), min_value=hoy)
-            vuelta = segunda.date_input("Vuelta", value=hoy + timedelta(days=33), min_value=hoy)
-        elif modo == "Tengo un intervalo flexible":
-            ida = primera.date_input("Primera salida posible", value=ida, min_value=hoy)
-            vuelta = segunda.date_input("Último día para volver", value=vuelta, min_value=hoy)
-        elif modo == "Tengo un mes aproximado":
-            indice_mes = hoy.year * 12 + hoy.month - 1
-            meses = [
-                date(indice // 12, indice % 12 + 1, 1)
-                for indice in range(indice_mes, indice_mes + 12)
-            ]
-            mes = st.selectbox("Mes aproximado", meses, format_func=lambda fecha: fecha.strftime("%m/%Y"))
-            ida = max(hoy, mes)
-            vuelta = (mes.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
-        else:
-            st.caption("Buscaremos viajes entre la semana que viene y los próximos 60 días.")
-        noches = (vuelta - ida).days if modo == "Tengo fechas exactas" else st.number_input(
-            "Noches", min_value=1, max_value=30, value=3,
-        )
+    with derecha:
+        with st.container(key="viajesibi_panel_fechas"):
+            st.caption("02 · CUÁNDO Y CUÁNTO TIEMPO")
+            st.subheader("Fechas del viaje")
+            hoy = date.today()
+            modo = st.radio("¿Cuándo quieres viajar?", (
+                "Me da igual", "Tengo un mes aproximado", "Tengo un intervalo flexible", "Tengo fechas exactas",
+            ), horizontal=True, key=campo("modo_fechas"))
+            st.caption("Con fechas exactas, las alternativas mantienen esos días. Con un mes o intervalo flexible, "
+                       "el agente puede probar otros días dentro del periodo indicado.")
+            primera, segunda = st.columns(2)
+            ida, vuelta = hoy + timedelta(days=7), hoy + timedelta(days=60)
+            if modo == "Tengo fechas exactas":
+                ida = primera.date_input("Ida", value=hoy + timedelta(days=30), min_value=hoy, key=campo("ida_exacta"))
+                vuelta = segunda.date_input("Vuelta", value=hoy + timedelta(days=33), min_value=hoy, key=campo("vuelta_exacta"))
+            elif modo == "Tengo un intervalo flexible":
+                ida = primera.date_input("Primera salida posible", value=ida, min_value=hoy, key=campo("ida_flexible"))
+                vuelta = segunda.date_input("Último día para volver", value=vuelta, min_value=hoy, key=campo("vuelta_flexible"))
+            elif modo == "Tengo un mes aproximado":
+                indice_mes = hoy.year * 12 + hoy.month - 1
+                meses = [
+                    date(indice // 12, indice % 12 + 1, 1)
+                    for indice in range(indice_mes, indice_mes + 12)
+                ]
+                mes = st.selectbox("Mes aproximado", meses, format_func=lambda fecha: fecha.strftime("%m/%Y"), key=campo("mes"))
+                ida = max(hoy, mes)
+                vuelta = (mes.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
+            else:
+                st.caption("Buscaremos viajes entre la semana que viene y los próximos 60 días.")
+            noches = (vuelta - ida).days if modo == "Tengo fechas exactas" else st.number_input(
+                "Noches", min_value=1, max_value=30, value=3, key=campo("noches"),
+            )
 
-    with st.container(border=True):
-        st.subheader("Viajeros y presupuesto")
-        grupo, dinero = st.columns(2)
-        adultos = grupo.number_input("Adultos", min_value=1, max_value=9, value=2)
-        presupuesto_persona = dinero.number_input("Presupuesto por persona para vuelo y alojamiento (€)",
-                                                  min_value=1, value=400)
-        presupuesto = presupuesto_persona * adultos
-        margen_persona = st.number_input("¿Cuánto más considerarías pagar por persona? (€)", min_value=0, max_value=100,
-                                         value=perfil.get("margen_persona", 50), disabled=comparar)
-        margen = 0 if comparar else min(margen_persona * adultos, 100)
-        if comparar:
-            st.caption(f"Límite de ambos métodos: {presupuesto} € de grupo. En esta comparación no se añade margen.")
-        else:
-            st.caption(f"Presupuesto del grupo: {presupuesto} €. Máximo con el margen: {presupuesto + margen} € "
-                       f"({(presupuesto + margen) / adultos:.2f} € por persona). El margen total se limita a 100 €.")
 
-    with st.container(border=True):
-        st.subheader("Gustos y prioridades")
-        guardados = ", ".join(filter(None, (perfil.get("imprescindibles"), perfil.get("gustos"))))
-        texto_gustos = st.text_input("Gustos (opcional)", value=guardados, max_chars=500,
-                                    placeholder="Por ejemplo, buenas playas, museos, vida nocturna")
-        gustos = list(dict.fromkeys(parte.strip() for parte in re.split(r"[,;]", texto_gustos) if parte.strip()))
-        protegidos = {parte.strip() for parte in perfil.get("imprescindibles", "").split(",")}
-        conservar = st.multiselect("¿Cuáles quieres conservar?", gustos,
-                                   default=[gusto for gusto in gustos if gusto in protegidos])
-        st.caption("Separa los gustos con comas. Los que marques se conservan al buscar alternativas. Si no hay un plan viable, el agente puede dejar de tener en cuenta los que dejes sin marcar, empezando por el último.")
-        st.caption("Los gustos orientan a Qwen3. La API comprueba vuelos y alojamientos; no verifica que una ciudad tenga buena comida, playa u otros gustos. Revisa esa adecuación antes de elegir.")
-        imprescindibles = ", ".join(conservar)
-        preferencias = ", ".join(gusto for gusto in gustos if gusto not in conservar)
-        guardar = not (simulada or comparar) and st.checkbox("Recordar mi aeropuerto y prioridades para próximos viajes")
-    with st.container(border=True):
-        st.subheader("Alojamiento")
-        modo_tipos = st.radio("Cómo filtrar los tipos", ("Incluir", "Excluir"), horizontal=True)
-        seleccion = st.multiselect("Tipos de alojamiento", list(TIPOS_ALOJAMIENTO),
-                                   help="Deja la lista vacía para buscar sin filtrar por tipo.")
-        nota_minima = st.selectbox("Valoración mínima de huéspedes", [0, 3, 3.5, 4, 4.5, 5],
-                                   format_func=lambda nota: f"{nota:g} de 5" if nota else "Sin mínimo")
-    objetivo_opciones = 3 if comparar else st.number_input(
-        "Opciones válidas que quieres comprobar", min_value=1, max_value=3, value=3,
-        help="Con una opción, la búsqueda se detiene al encontrar un viaje dentro del presupuesto base.")
+    izquierda, derecha = st.columns(2, gap="small", border=True)
+    with izquierda:
+        with st.container(key="viajesibi_panel_presupuesto"):
+            st.caption("03 · VIAJEROS Y PRESUPUESTO")
+            st.subheader("Viajeros y presupuesto")
+            grupo, dinero = st.columns([1, 2], vertical_alignment="bottom")
+            adultos = grupo.number_input("Adultos", min_value=1, max_value=9, value=2, key=campo("adultos"))
+            presupuesto_persona = dinero.number_input("Presupuesto por persona para transporte y alojamiento (€)",
+                                                      min_value=1, value=400, key=campo("presupuesto"))
+            presupuesto = presupuesto_persona * adultos
+            margen_persona = st.number_input("¿Cuánto más considerarías pagar por persona? (€)", min_value=0, max_value=100,
+                                             value=perfil.get("margen_persona", 50), disabled=comparar, key=campo("margen"))
+            margen = 0 if comparar else min(margen_persona * adultos, 100)
+            if comparar:
+                st.caption(f"Límite de ambos métodos: {presupuesto} € de grupo. En esta comparación no se añade margen.")
+            else:
+                st.caption(f"Presupuesto del grupo: {presupuesto} €. Máximo con el margen: {presupuesto + margen} € "
+                           f"({(presupuesto + margen) / adultos:.2f} € por persona). El margen total se limita a 100 €.")
+
+    with derecha:
+        with st.container(key="viajesibi_panel_gustos"):
+            st.caption("04 · LO QUE TE IMPORTA")
+            st.subheader("Gustos y prioridades")
+            guardados = ", ".join(filter(None, (perfil.get("imprescindibles"), perfil.get("gustos"))))
+            texto_gustos = st.text_input("Gustos (opcional)", value=guardados, max_chars=500,
+                                        placeholder="Escribe tus gustos separados por comas", key=campo("gustos"))
+            gustos = list(dict.fromkeys(parte.strip() for parte in re.split(r"[,;]", texto_gustos) if parte.strip()))
+            protegidos = {parte.strip() for parte in perfil.get("imprescindibles", "").split(",")}
+            if campo("conservar") in st.session_state:
+                st.session_state[campo("conservar")] = [
+                    gusto for gusto in st.session_state[campo("conservar")] if gusto in gustos]
+            conservar = st.multiselect("¿Cuáles quieres conservar?", gustos,
+                                       default=[gusto for gusto in gustos if gusto in protegidos], key=campo("conservar"))
+            st.caption("Separa los gustos con comas. Los que marques se conservan al buscar alternativas. Si no hay un plan viable, el agente puede dejar de tener en cuenta los que dejes sin marcar, empezando por el último.")
+            st.caption("Los gustos orientan a Qwen3. La API comprueba vuelos y alojamientos; no verifica que una ciudad tenga buena comida, playa u otros gustos. Revisa esa adecuación antes de elegir.")
+            imprescindibles = ", ".join(conservar)
+            preferencias = ", ".join(gusto for gusto in gustos if gusto not in conservar)
+            guardar = not (simulada or comparar) and st.checkbox("Recordar mi ciudad de salida y prioridades para próximos viajes", key=campo("recordar"))
+
+    izquierda, derecha = st.columns(2, gap="small", border=True)
+    with izquierda:
+        with st.container(key="viajesibi_panel_alojamiento"):
+            st.caption("05 · DÓNDE DORMIR")
+            st.subheader("Alojamiento")
+            modo_tipos = st.radio("Cómo filtrar los tipos", ("Incluir", "Excluir"), horizontal=True, key=campo("modo_alojamiento"))
+            seleccion = st.multiselect("Tipos de alojamiento", list(TIPOS_ALOJAMIENTO),
+                                       help="Deja la lista vacía para buscar sin filtrar por tipo.", key=campo("tipos"))
+            nota_minima = st.selectbox("Valoración mínima de huéspedes", [0, 3, 3.5, 4, 4.5, 5],
+                                       format_func=lambda nota: f"{nota:g} de 5" if nota else "Sin mínimo", key=campo("nota"))
+    with derecha:
+        with st.container(key="viajesibi_panel_transporte"):
+            st.caption("06 · CÓMO LLEGAR")
+            st.subheader("Transporte")
+            medios = tuple(st.multiselect(
+                "Medios de transporte permitidos", list(MEDIOS_TRANSPORTE),
+                default=["avion"], format_func=MEDIOS_TRANSPORTE.__getitem__,
+                help="Puedes seleccionar varios. Solo se consultarán los que permitas.", key=campo("medios"),
+            ))
+            if simulada:
+                st.caption("Avión, tren y autobús utilizan tarifas ficticias. Tren y autobús solo tienen rutas "
+                           "nacionales directas en esta simulación. Se compara ida y vuelta más alojamiento; "
+                           "no se incluyen traslados a estaciones o aeropuertos.")
+            else:
+                st.caption("Vuelos y alojamiento: SerpApi. Trenes y autobuses: API.SH con datos de Omio. "
+                           "La primera versión terrestre consulta rutas nacionales directas y llegada en el día. "
+                           "No se incluyen traslados a estaciones o aeropuertos.")
+
     tipos = None
     if seleccion:
         tipos = [codigo for nombre, codigo in TIPOS_ALOJAMIENTO.items()
                  if (nombre in seleccion) == (modo_tipos == "Incluir")]
-    experiencia_aprendida = []
-    if simulada and not comparar and origen and objetivo_opciones == 1:
-        memoria = MemoriaBusquedas()
-        contexto = contexto_viaje(origen, adultos, noches, texto_gustos, tipos=tipos, nota=nota_minima)
-        if memoria.activa(contexto) and st.checkbox("Usar la estrategia validada en el laboratorio", value=True):
-            experiencia_aprendida = memoria.experiencia_validada(contexto, presupuesto)
-            st.caption("La experiencia guía el orden de candidatos. Se consultarán precios de nuevo; "
-                       "la validación previa no garantiza este viaje.")
     if comparar:
         st.caption("Ambos métodos respetan origen, fechas, presupuesto base y filtros. "
                    "Cada uno dispone de hasta 12 consultas de datos y tres combinaciones de destino y fechas. "
                    "El equipo añade decisiones de coordinación; se cuentan todas.")
-    buscar = st.button("Comparar estrategias" if comparar else "Encontrar opciones", type="primary")
+    clave, clave_terrestre = mostrar_conexiones(simulada)
+    with st.container(border=True, key="viajesibi_card_resumen"):
+        st.subheader("Tu búsqueda")
+        resumen_origen, resumen_grupo, resumen_presupuesto = st.columns(3)
+        resumen_origen.metric("Salida", CIUDADES[origen] if origen else "Por elegir")
+        resumen_grupo.metric("Viajeros y estancia", f"{adultos} adultos · {noches} noches")
+        st.caption("Las noches indicadas corresponden al intervalo de viaje. Si hay vuelos que cambian de día, cada resultado muestra las noches reales de hotel; no se alarga el viaje automáticamente.")
+        resumen_presupuesto.metric("Presupuesto del grupo", f"{presupuesto:.0f} €")
+        objetivo_opciones = 3 if comparar else st.number_input(
+            "Opciones válidas que quieres comprobar", min_value=1, max_value=3, value=3,
+            help="Con una opción, la búsqueda se detiene al encontrar un viaje dentro del presupuesto base.", key=campo("objetivo"))
+        st.caption("Ámbito: " + AMBITOS[ambito] + " · Continente: " + CONTINENTES[continente])
+        st.caption(f"{'Fechas exactas' if modo == 'Tengo fechas exactas' else 'Periodo de búsqueda'}: "
+                   f"{ida:%d/%m/%Y} a {vuelta:%d/%m/%Y}.")
+        if not comparar:
+            st.caption(f"Máximo autorizado con margen: {presupuesto + margen:.0f} € para el grupo. "
+                       "Los precios cubren transporte de ida y vuelta y alojamiento.")
+        buscar = st.button("Comparar estrategias" if comparar else "Encontrar opciones", type="primary", width="stretch")
     resultado_clave = (
         ("comparacion_simulada" if simulada else "comparacion_real")
         if comparar else ("resultado_simulado" if simulada else "resultado_con_aprendizaje")
     )
-    if comparar_equipo:
+    if comparar:
         resultado_clave += "_equipo"
+    condiciones = dict(origen=origen, ida=ida, vuelta=vuelta, noches=noches,
+                       adultos=adultos, presupuesto=presupuesto, margen=margen,
+                       preferencias=preferencias, imprescindibles=imprescindibles,
+                       origen_fijo=origen_fijo, tipos=tipos, nota=nota_minima,
+                       medios=medios, objetivo=objetivo_opciones, ambito=ambito, continente=continente)
     if buscar:
         st.session_state.pop(resultado_clave, None)
+        if not medios:
+            st.warning("Selecciona al menos un medio de transporte para buscar.")
+            return
         if tipos == []:
             st.warning("Has excluido todos los tipos de alojamiento. Quita alguna exclusión para buscar.")
             return
+        if origen and not destinos_del_ambito(origen, ambito, medios, continente):
+            st.warning("Todavía no hay destinos con cobertura para ese ámbito, continente y esos medios. "
+                       "No se han consultado las APIs. Revisa el continente, el ámbito o los transportes permitidos.")
+            return
         if not simulada and not clave.strip():
             st.warning("Introduce tu clave de SerpApi para empezar.")
+            return
+        if not simulada and any(m != "avion" for m in medios) and not clave_terrestre.strip():
+            st.warning("Introduce tu clave de API.SH en «Conexión para ofertas reales» para usar esos medios.")
             return
         fechas = intervalos(ida, vuelta, noches) if noches > 0 else []
         if not origen or not fechas:
@@ -209,10 +340,24 @@ def mostrar_formulario(simulada=False, comparar=False):
             DatosViaje().guardar_prioridades_ofertas(perfil_actualizado)
             st.session_state.perfil_ofertas = perfil_actualizado
         try:
-            with st.spinner("Eligiendo destinos y comprobando vuelos y alojamientos…"):
-                consultar = consultar_catalogo_ficticio if simulada else lambda parametros: consultar_serpapi(
-                    clave.strip(), parametros,
-                )
+            with st.status("Comparando métodos…" if comparar else "El equipo está buscando tu viaje…", expanded=True) as estado:
+                actividad = st.empty()
+                ultimos_pasos = []
+
+                def mostrar_progreso(texto):
+                    # Solo acciones y resultados del sistema; nunca razonamiento
+                    # interno, peticiones completas ni credenciales.
+                    ultimos_pasos.append(texto)
+                    actividad.text("\n".join(ultimos_pasos[-6:]))
+
+                terrestre = ClienteTransporteReal(clave_terrestre.strip(), max_consultas=24 if comparar else 12)
+
+                def consultar(parametros):
+                    if simulada:
+                        return consultar_catalogo_ficticio(parametros)
+                    if parametros["engine"] == "transporte_terrestre":
+                        return terrestre.consultar(parametros)
+                    return consultar_serpapi(clave.strip(), parametros)
                 consultas = {}
 
                 def consultar_filtrado(parametros):
@@ -227,25 +372,43 @@ def mostrar_formulario(simulada=False, comparar=False):
 
                 if comparar:
                     gustos = f"Conservar: {imprescindibles}. Flexibles: {preferencias}"
-                    comparar_metodos = comparar_un_agente_y_equipo if comparar_equipo else comparar_estrategias
-                    resultados = comparar_metodos(
+                    resultados = comparar_un_agente_y_equipo(
                         ClienteOllama(), consultar_filtrado, origen, fechas, gustos, adultos, presupuesto,
+                        **({"medios": medios} if medios != ("avion",) else {}),
+                        progreso=mostrar_progreso, ambito=ambito, continente=continente,
                     )
                     resultado = resultados, presupuesto, uuid4().hex
                 else:
                     planes, registro, primer_total = planificar_con_alternativas(
                         ClienteOllama(), consultar_filtrado, origen, fechas, preferencias, adultos, presupuesto,
                         margen=margen, origen_fijo=origen_fijo, imprescindibles=imprescindibles,
-                        experiencia=experiencia_aprendida, equipo=True, objetivo_opciones=objetivo_opciones,
+                        equipo=True, objetivo_opciones=objetivo_opciones,
+                        medios=medios, progreso=mostrar_progreso, ambito=ambito, continente=continente,
                     )
+                    criterios_oferta = dict(
+                        gustos=list(dict.fromkeys(gustos)), tipos=tipos, nota_minima=nota_minima, ambito=ambito, continente=continente,
+                        fechas_consultables=[[a.isoformat(), b.isoformat()] for a, b in fechas],
+                    )
+                    planes = [dict(plan, criterios_busqueda=criterios_oferta) for plan in planes]
                     resultado = planes, registro, primer_total, presupuesto, origen, adultos, margen, uuid4().hex
+                if not simulada and terrestre.consultas:
+                    st.caption(f"API.SH: {terrestre.consultas} peticiones en esta ejecución, incluidas las búsquedas de ciudades. "
+                               "Cada ida y cada vuelta se consultan por separado.")
+                estado.update(label="Consultas finalizadas. Revisa los resultados y sus avisos.",
+                              state="complete", expanded=False)
         except (ErrorOfertas, ErrorOllama) as error:
+            estado.update(label="No se pudo completar la búsqueda.", state="error", expanded=True)
             st.error(str(error))
             return
         st.session_state[resultado_clave] = resultado
+        st.session_state[resultado_clave + "_condiciones"] = condiciones
     if resultado_clave not in st.session_state:
         return
     resultado = st.session_state[resultado_clave]
+    anteriores = st.session_state.get(resultado_clave + "_condiciones")
+    if anteriores is not None and anteriores != condiciones:
+        st.info("Has cambiado las condiciones del formulario. Los resultados de abajo pertenecen a la búsqueda anterior. "
+                "Pulsa el botón de búsqueda para actualizarlos.")
     if comparar:
         if len(resultado) == 2:
             resultado = (*resultado, uuid4().hex)
@@ -254,7 +417,7 @@ def mostrar_formulario(simulada=False, comparar=False):
         mostrar_comparacion(resultados, limite, simulada)
         if st.button("Guardar esta comparación"):
             DatosViaje().guardar_comparacion(identificador, resultados, limite, simulada)
-            st.success("Comparación guardada. Puedes abrirla en Demostraciones.")
+            st.success("Comparación guardada. Puedes abrirla en Evaluación → Comparaciones guardadas.")
         return
     mostrar_resultado(resultado, demostracion=simulada, ficticia=simulada)
     if not simulada and st.button("Guardar esta búsqueda para la demo"):
@@ -273,9 +436,9 @@ def mostrar_comparacion(resultados, presupuesto, simulada=True):
         "Método": "IA con plan inicial" if m["metodo"] == "Lista fija" else m["metodo"],
         "Viaje dentro del presupuesto": "Sí" if m["viable"] else "No confirmado",
         "Mejor total comprobado": f"{m['total']:.2f} €" if m["total"] is not None else "Sin total",
-        "Consultas de datos": m["consultas"] if m["consultas"] is not None else "No registradas",
-        "Llamadas a Qwen3": m["llamadas_modelo"] if m["llamadas_modelo"] is not None else "No registradas",
-        "Revisiones inválidas": m["revisiones_invalidas"] if m["revisiones_invalidas"] is not None else "No registradas",
+        "Consultas de datos": str(m["consultas"]) if m["consultas"] is not None else "No registradas",
+        "Llamadas a Qwen3": str(m["llamadas_modelo"]) if m["llamadas_modelo"] is not None else "No registradas",
+        "Revisiones inválidas": str(m["revisiones_invalidas"]) if m["revisiones_invalidas"] is not None else "No registradas",
     } for m in balance["metodos"]])
     st.caption("Se cuentan las decisiones del modelo. En el equipo se suman las de los cuatro roles.")
     es_equipo = resultados[1][0] == "Equipo de cuatro agentes"
@@ -287,7 +450,7 @@ def mostrar_comparacion(resultados, presupuesto, simulada=True):
     )
     evitadas = [m["hoteles_evitados"] for m in balance["metodos"]]
     if any(evitadas):
-        st.write(f"Consultas de hotel evitadas porque el vuelo ya superaba el máximo: "
+        st.write(f"Consultas de hotel evitadas porque el transporte ya superaba el máximo: "
                  f"plan inicial {evitadas[0]} · agente {evitadas[1]}.")
         st.caption("Esta comprobación la hace Python en ambos métodos. Ahorra trabajo, pero no es una ventaja exclusiva del agente.")
     st.caption("Las consultas incluyen las reutilizadas desde caché: no equivalen a cargos de SerpApi. "
@@ -376,14 +539,21 @@ def mostrar_demostraciones(origen_demo):
 
     def etiqueta(indice):
         fecha, resultado = demostraciones[indice]
-        return f"{CIUDADES[resultado[4]]} · {resultado[5]} adultos · {resultado[3]} € de grupo · {fecha} UTC"
+        simulada = any(paso.startswith("DEMO FICTICIA ·") for paso in resultado[1])
+        prefijo = "Simulación · " if simulada else ""
+        return f"{prefijo}{CIUDADES[resultado[4]]} · {resultado[5]} adultos · {resultado[3]} € de grupo · {fecha} UTC"
 
     indice = st.selectbox("Búsqueda guardada", range(len(demostraciones)), format_func=etiqueta)
-    mostrar_resultado(demostraciones[indice][1], demostracion=True)
+    resultado = demostraciones[indice][1]
+    simulada = any(paso.startswith("DEMO FICTICIA ·") for paso in resultado[1])
+    if simulada:
+        st.warning("Búsqueda simulada con Qwen3 local: vuelos, alojamientos y precios ficticios. No son ofertas reservables.")
+    mostrar_resultado(resultado, demostracion=True, ficticia=simulada)
 
 
 def mostrar_resultado(resultado, demostracion=False, ficticia=False):
     planes, registro, primer_total, limite, salida, personas, margen, busqueda = resultado
+    planes = sorted(planes, key=lambda plan: plan["total"])
     st.subheader(f"Opciones desde {CIUDADES[salida]}")
     maximo = limite + margen
     st.caption(f"{personas} adultos · presupuesto del grupo: {limite} € · máximo con margen: {maximo} €")
@@ -413,22 +583,24 @@ def mostrar_resultado(resultado, demostracion=False, ficticia=False):
                        "El precio mostrado no incluye el traslado desde León.")
         else:
             st.caption("¿Puedes ampliar las fechas o salir desde otro aeropuerto? Puedes ajustar el formulario.")
-    for plan in (validos or planes)[:3]:
-        mostrar_plan(plan, salida, personas, limite, ficticia)
+    for indice, plan in enumerate((validos or planes)[:3]):
+        with st.container(key=f"viajesibi_card_resultado_{indice}"):
+            mostrar_plan(plan, salida, personas, limite, ficticia)
     if not validos and provisionales:
         st.markdown("**Alternativas con impuestos pendientes de confirmar**")
-        for plan in provisionales[:3]:
-            mostrar_plan(plan, salida, personas, limite, ficticia)
+        for indice, plan in enumerate(provisionales[:3]):
+            with st.container(key=f"viajesibi_card_provisional_{indice}"):
+                mostrar_plan(plan, salida, personas, limite, ficticia)
     mostrados = (validos or planes)[:3] + (provisionales[:3] if not validos else [])
     if not demostracion and any(plan.get("salida", salida) != salida for plan in mostrados):
         aprender_salida(salida, busqueda)
     if not ficticia:
         st.caption("Precios de la consulta. Comprueba la disponibilidad y el importe final antes de reservar. "
-                   "El presupuesto comparado cubre solo vuelo y alojamiento.")
-    with st.expander("Qué aportó revisar alternativas", expanded=True):
-        st.caption("Este resumen compara con detenerse en la primera propuesta. Para medir frente a una lista con varios intentos, usa Comparar IA y agente.")
+                   "El presupuesto comparado cubre solo transporte y alojamiento.")
+    with st.expander("Qué aportó revisar alternativas"):
+        st.caption("Este resumen compara con detenerse en la primera propuesta. En Evaluación puedes comparar un agente con el equipo.")
         if not validos:
-            st.write("Ninguna de las propuestas consultadas dio un plan dentro del presupuesto.")
+            st.write("No hay un viaje con total confirmado dentro del presupuesto entre las opciones consultadas.")
         elif primer_total is None or primer_total > limite:
             st.write(f"La primera propuesta no dio un plan válido. Al seguir buscando, "
                      f"encontramos {len(validos)} opciones dentro del presupuesto.")
@@ -443,54 +615,78 @@ def mostrar_resultado(resultado, demostracion=False, ficticia=False):
         st.markdown("**Trabajo del equipo de agentes**")
         st.caption("Cada línea muestra la decisión de un especialista o el informe que recibió Coordinación.")
     with st.expander("Qué se consultó y cómo se eligieron las combinaciones",
-                     expanded=trabajo_equipo or not validos):
+                     expanded=False):
         for paso in registro:
             st.write(paso)
 
 
 
 def mostrar_plan(plan, salida, personas, limite, ficticia):
-    ida, vuelta = plan["ida_fecha"], plan["vuelta_fecha"]
-    salida_real = plan.get("salida", salida)
-    impuestos = plan.get("impuestos_confirmados", True)
-    st.subheader(f"{plan['ciudad']} · {plan['total']:.2f} €")
-    if salida_real != salida:
-        st.info(f"Salida alternativa: {CIUDADES[salida_real]}. El traslado desde {CIUDADES[salida]} queda fuera del precio.")
-    if plan.get("preferencias_omitidas"):
-        st.caption("Preferencias flexibilizadas: " + ", ".join(plan["preferencias_omitidas"]))
-    st.write(f"{ida:%d/%m/%Y} a {vuelta:%d/%m/%Y} · {plan['nombre']}")
-    st.caption(f"{plan['total'] / personas:.2f} € por persona.")
-    if not impuestos:
-        st.caption("Total provisional. Confirma los impuestos de la estancia y el importe final antes de decidir.")
-    elif plan["total"] > limite:
-        st.caption(f"{plan['total'] - limite:.2f} € por encima de tu límite.")
-    st.write(f"Vuelos del grupo: {plan['vuelo']:.2f} € · Estancia: {plan['alojamiento']:.2f} €")
-    nota = plan.get("nota_alojamiento")
-    if isinstance(nota, (int, float)) and 0 < nota <= 5:
-        st.caption(f"Valoración de huéspedes: {nota:g} de 5.")
-    numeros = []
-    for etiqueta, tramos in (("Ida", plan["ida"]), ("Vuelta", plan["vuelta"])):
-        st.markdown(f"**{etiqueta}**")
-        for tramo in tramos:
-            partida = tramo.get("departure_airport", {})
-            llegada = tramo.get("arrival_airport", {})
-            numero = tramo.get("flight_number", "")
-            numeros.append(numero)
-            st.text(f"{tramo.get('airline', '')} {numero} · {partida.get('id', '')} {partida.get('time', '')}"
-                    f" → {llegada.get('id', '')} {llegada.get('time', '')}")
-    if ficticia:
-        return
-    vuelo, estancia = st.columns(2)
-    fechas = f"{ida.isoformat()} a {vuelta.isoformat()}"
-    consulta_vuelo = f"vuelos {salida_real} {plan['ciudad']} {fechas} {personas} adultos {' '.join(numeros)}"
-    consulta_hotel = f"{plan['nombre']} {plan['ciudad']} {fechas} {personas} adultos"
-    enlace = plan.get("enlace_vuelos")
-    if enlace:
-        vuelo.link_button("Abrir ruta y fechas en Google Flights", enlace)
-    else:
-        vuelo.link_button("Buscar los datos del vuelo", "https://www.google.com/search?" + urlencode({"q": consulta_vuelo}))
-    estancia.link_button("Comprobar alojamiento", "https://www.google.com/travel/hotels?" + urlencode({"q": consulta_hotel}))
-    st.caption("Los enlaces abren una búsqueda con los datos del plan. El precio puede cambiar.")
+    with st.container(border=True):
+        ida, vuelta = plan["ida_fecha"], plan["vuelta_fecha"]
+        salida_real = plan.get("salida", salida)
+        impuestos = plan.get("impuestos_confirmados", True)
+        st.subheader(f"{plan['ciudad']} · {plan['total']:.2f} €")
+        if salida_real != salida:
+            st.info(f"Salida alternativa: {CIUDADES[salida_real]}. El traslado desde {CIUDADES[salida]} queda fuera del precio.")
+        if plan.get("preferencias_omitidas"):
+            st.caption("Preferencias flexibilizadas: " + ", ".join(plan["preferencias_omitidas"]))
+        st.write(f"{ida:%d/%m/%Y} a {vuelta:%d/%m/%Y} · {plan['nombre']}")
+        if plan.get("estancia_entrada") and plan.get("estancia_salida"):
+            st.caption(f"Alojamiento: entrada {plan['estancia_entrada']} · salida {plan['estancia_salida']} "
+                       f"· {plan['noches_alojamiento']} noches. Fechas locales del destino.")
+        if not impuestos:
+            st.caption("Total provisional. Confirma los impuestos de la estancia y el importe final antes de decidir.")
+        elif plan["total"] > limite:
+            st.caption(f"{plan['total'] - limite:.2f} € por encima de tu límite.")
+        medio = plan.get("medio_transporte", "avion")
+        st.caption("Transporte y alojamiento: importes para todo el grupo.")
+        transporte, hotel, persona = st.columns(3)
+        transporte.metric(f"Transporte · {MEDIOS_TRANSPORTE[medio]}", f"{plan['vuelo']:.2f} €")
+        hotel.metric("Alojamiento", f"{plan['alojamiento']:.2f} €")
+        persona.metric("Total por persona", f"{plan['total'] / personas:.2f} €")
+        nota = plan.get("nota_alojamiento")
+        if isinstance(nota, (int, float)) and 0 < nota <= 5:
+            st.caption(f"Valoración de huéspedes: {nota:g} de 5.")
+        st.markdown("**Por qué se muestra esta opción**")
+        explicaciones = explicar_opcion(plan, salida, limite)
+        st.write(explicaciones[0])
+        with st.expander("Ver preferencias y condiciones de esta opción"):
+            for explicacion in explicaciones[1:]:
+                st.write(explicacion)
+        numeros = []
+        with st.expander("Ver trayectos de ida y vuelta"):
+            for etiqueta, tramos in (("Ida", plan["ida"]), ("Vuelta", plan["vuelta"])):
+                st.markdown(f"**{etiqueta}**")
+                for tramo in tramos:
+                    partida = tramo.get("departure_station", tramo.get("departure_airport", {}))
+                    llegada = tramo.get("arrival_station", tramo.get("arrival_airport", {}))
+                    numero = tramo.get("flight_number", "")
+                    numeros.append(numero)
+                    st.text(f"{tramo.get('operador', tramo.get('airline', ''))} {numero} · "
+                            f"{partida.get('name', partida.get('id', ''))} {partida.get('time', '')}"
+                            f" → {llegada.get('name', llegada.get('id', ''))} {llegada.get('time', '')}")
+        if ficticia:
+            return
+        vuelo, estancia = st.columns(2)
+        fechas = f"{ida.isoformat()} a {vuelta.isoformat()}"
+        consulta_vuelo = f"vuelos {salida_real} {plan['ciudad']} {fechas} {personas} adultos {' '.join(numeros)}"
+        fechas_hotel = f"{plan.get('estancia_entrada', ida.isoformat())} a {plan.get('estancia_salida', vuelta.isoformat())}"
+        consulta_hotel = f"{plan['nombre']} {plan['ciudad']} {fechas_hotel} {personas} adultos"
+        enlace = plan.get("enlace_vuelos")
+        if medio == "avion":
+            if enlace:
+                vuelo.link_button("Abrir ruta y fechas en Google Flights", enlace)
+            else:
+                vuelo.link_button("Buscar los datos del vuelo", "https://www.google.com/search?" + urlencode({"q": consulta_vuelo}))
+        else:
+            for etiqueta, tramos in (("ida", plan["ida"]), ("vuelta", plan["vuelta"])):
+                enlace = tramos[0].get("enlace_consulta")
+                if enlace:
+                    vuelo.link_button(f"Comprobar {etiqueta} en Omio", enlace)
+            st.caption("Tarifas publicadas por API.SH / Omio. Confirma cargos y total final antes de reservar.")
+        estancia.link_button("Comprobar alojamiento", "https://www.google.com/travel/hotels?" + urlencode({"q": consulta_hotel}))
+        st.caption("Los enlaces abren una búsqueda con los datos del plan. El precio puede cambiar.")
 
 
 def aprender_salida(origen, busqueda):

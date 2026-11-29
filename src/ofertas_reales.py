@@ -49,6 +49,8 @@ class ErrorConsultaOfertas(ErrorOfertas):
 
 
 def consultar_serpapi(clave, parametros):
+    if parametros.get("engine") == "transporte_terrestre":
+        raise ErrorOfertas("La conexión real actual solo consulta vuelos y alojamientos; no dispone de tarifas de tren o autobús.")
     url = "https://serpapi.com/search.json?" + urlencode({**parametros, "api_key": clave})
     try:
         with urlopen(url, timeout=25) as respuesta:
@@ -83,14 +85,30 @@ def importe_valido(valor):
 
 
 def hora_segmento(segmentos, aeropuerto):
-    segmento = segmentos[-1] if aeropuerto == "arrival_airport" else segmentos[0]
     try:
+        segmento = segmentos[-1] if aeropuerto.startswith("arrival") else segmentos[0]
         return datetime.fromisoformat(segmento[aeropuerto]["time"])
-    except (KeyError, TypeError, ValueError):
+    except (KeyError, TypeError, ValueError, IndexError):
         return None
 
 
-def buscar_planes(consultar, origen, destino, ciudad, ida, vuelta, adultos, presupuesto, *, diagnostico=None, limite_total=None):
+def periodo_estancia(transporte):
+    """Fechas locales en el destino: llegada de ida y salida de vuelta.
+
+    La llegada a casa puede ser al día siguiente y no añade noches de hotel.
+    No comparamos horas locales de aeropuertos de zonas horarias distintas.
+    """
+    _, ida, vuelta, _ = transporte
+    terrestre = bool(ida and ida[0].get("medio") in ("tren", "autobus"))
+    sufijo = "station" if terrestre else "airport"
+    llegada = hora_segmento(ida, "arrival_" + sufijo)
+    salida = hora_segmento(vuelta, "departure_" + sufijo)
+    if llegada and salida and llegada.date() < salida.date():
+        return llegada.date().isoformat(), salida.date().isoformat()
+    return None
+
+
+def buscar_planes(consultar, origen, destino, ciudad, ida, vuelta, adultos, presupuesto, *, diagnostico=None, limite_total=None, medios=("avion",)):
     """Combina resultados del proveedor sin completar precios o tramos ausentes."""
     # Conserva también los resultados parciales: sin hotel puede haber un vuelo útil.
     if diagnostico is None:
@@ -102,9 +120,19 @@ def buscar_planes(consultar, origen, destino, ciudad, ida, vuelta, adultos, pres
         "arrival_id": destino, "outbound_date": ida.isoformat(), "return_date": vuelta.isoformat(),
         "sort_by": 2,
     }
-    vuelos, registro = consultar_vuelos(consultar, ruta, ida)
+    from src.transporte import consultar_terrestre, validar_medios
+    medios = validar_medios(medios)
+    vuelos, registro = [], []
+    for medio in medios:
+        if medio == "avion":
+            nuevos, pasos = consultar_vuelos(consultar, ruta, ida)
+            registro.extend(pasos)
+        else:
+            nuevos = consultar_terrestre(consultar, ruta, medio)
+        vuelos.extend(nuevos)
+        registro.append(f"Transporte {medio}: {len(nuevos)} opciones de ida y vuelta comprobadas.")
     if not vuelos:
-        return [], [*registro, "Google Flights no devolvió una ida y vuelta utilizable entre las opciones consultadas."]
+        return [], [*registro, "No se obtuvo una ida y vuelta utilizable en los medios consultados."]
 
     diagnostico.update(estado="sin_alojamiento", vuelos=len(vuelos),
                        vuelo_minimo=min(vuelo[0] for vuelo in vuelos))
@@ -115,25 +143,29 @@ def buscar_planes(consultar, origen, destino, ciudad, ida, vuelta, adultos, pres
         diagnostico.update(estado="vuelo_supera_maximo", limite_total=limite_total,
                            consultas_hotel_evitadas=1)
         registro.append(
-            f"Los vuelos comprobados cuestan al menos {diagnostico['vuelo_minimo']:.2f} €, "
+            f"Los transportes comprobados cuestan al menos {diagnostico['vuelo_minimo']:.2f} €, "
             f"más que el máximo de {limite_total:.2f} €. Python evita consultar el hotel; "
             "estas combinaciones no pueden encajar. Quedan otras rutas o fechas por comprobar."
         )
         return [], registro
 
-    hoteles = consultar({
-        **comunes, "engine": "google_hotels", "q": ciudad,
-        "check_in_date": ida.isoformat(), "check_out_date": vuelta.isoformat(),
-    })
-    alojamientos = extraer_alojamientos(hoteles)
+    alojamientos = []
+    # Una consulta por estancia distinta; nunca mezclamos tarifas de fechas diferentes.
+    for entrada, salida in dict.fromkeys(periodo_estancia(v) for v in vuelos):
+        hoteles = consultar({
+            **comunes, "engine": "google_hotels", "q": ciudad,
+            "check_in_date": entrada, "check_out_date": salida,
+        })
+        alojamientos.extend((*hotel, (entrada, salida)) for hotel in extraer_alojamientos(hoteles))
+        registro.append(f"Estancia comprobada: {entrada} a {salida} (fechas locales del destino).")
     planes = combinar_ofertas(vuelos, alojamientos)
     diagnostico["alojamientos"] = len(alojamientos)
     if alojamientos:
         diagnostico.update(estado="con_ofertas", alojamiento_minimo=min(hotel[0] for hotel in alojamientos))
     registro.extend([
         f"Transporte: {len(vuelos)} idas y vueltas con precio, entre las opciones de ida consultadas.",
-        f"Alojamiento: {sum(impuestos for _, _, impuestos, _ in alojamientos)} tarifas con impuestos y "
-        f"{sum(not impuestos for _, _, impuestos, _ in alojamientos)} con impuestos por confirmar.",
+        f"Alojamiento: {sum(a[2] for a in alojamientos)} tarifas con impuestos y "
+        f"{sum(not a[2] for a in alojamientos)} con impuestos por confirmar.",
         f"Coordinación: {sum(plan['total'] > presupuesto for plan in planes)} combinaciones superan el presupuesto según la tarifa publicada.",
     ])
     return planes[:3], registro
@@ -155,7 +187,8 @@ def consultar_vuelos(consultar, ruta, ida, elegir=None):
         if not tramos_ida or not token or token in tokens:
             continue
         llegada = hora_segmento(tramos_ida, "arrival_airport")
-        if not llegada or llegada.date() != ida:
+        salida_ida = hora_segmento(tramos_ida, "departure_airport")
+        if not llegada or not salida_ida or salida_ida.date() != ida:
             continue
         tokens.add(token)
         try:
@@ -166,8 +199,13 @@ def consultar_vuelos(consultar, ruta, ida, elegir=None):
         for regreso in opciones_vuelo(regresos):
             tramos_vuelta = regreso.get("flights") or []
             precio = regreso.get("price")
-            if tramos_vuelta and importe_valido(precio):
-                vuelos.append((precio, tramos_ida, tramos_vuelta, enlace_vuelos(regresos) or enlace_ida))
+            transporte = (precio, tramos_ida, tramos_vuelta, enlace_vuelos(regresos) or enlace_ida)
+            salida_vuelta = hora_segmento(tramos_vuelta, "departure_airport")
+            llegada_casa = hora_segmento(tramos_vuelta, "arrival_airport")
+            if (tramos_vuelta and importe_valido(precio) and salida_vuelta and llegada_casa
+                    and salida_vuelta.date().isoformat() == ruta["return_date"]
+                    and periodo_estancia(transporte)):
+                vuelos.append(transporte)
         if len(tokens) == 2:
             break
     return vuelos, registro
@@ -187,12 +225,28 @@ def extraer_alojamientos(hoteles):
 
 
 def combinar_ofertas(vuelos, alojamientos):
-    planes = [
-        {"total": precio_vuelo + precio_hotel, "vuelo": precio_vuelo, "alojamiento": precio_hotel,
-         "nombre": nombre, "ida": tramos_ida, "vuelta": tramos_vuelta, "impuestos_confirmados": impuestos,
-         "enlace_vuelos": enlace, "nota_alojamiento": nota}
-        for precio_vuelo, tramos_ida, tramos_vuelta, enlace in vuelos
-        for precio_hotel, nombre, impuestos, nota in alojamientos
-    ]
+    # Conservamos el campo histórico «vuelo» en los guardados. Ahora contiene
+    # el coste del transporte elegido, identificado por «medio_transporte».
+    planes = []
+    for transporte in vuelos:
+        periodo = periodo_estancia(transporte)
+        if periodo is None:
+            continue
+        precio_vuelo, tramos_ida, tramos_vuelta, enlace = transporte
+        for hotel in alojamientos:
+            # Sin el periodo consultado no podemos respaldar el precio de estancia.
+            if len(hotel) != 5 or tuple(hotel[4]) != periodo:
+                continue
+            precio_hotel, nombre, impuestos, nota = hotel[:4]
+            entrada, salida = map(datetime.fromisoformat, periodo)
+            planes.append({
+                "total": precio_vuelo + precio_hotel, "vuelo": precio_vuelo,
+                "alojamiento": precio_hotel, "nombre": nombre, "ida": tramos_ida,
+                "vuelta": tramos_vuelta, "impuestos_confirmados": impuestos,
+                "enlace_vuelos": enlace, "nota_alojamiento": nota,
+                "medio_transporte": tramos_ida[0].get("medio", "avion"),
+                "estancia_entrada": periodo[0], "estancia_salida": periodo[1],
+                "noches_alojamiento": (salida - entrada).days,
+            })
     planes.sort(key=lambda plan: (not plan["impuestos_confirmados"], plan["total"]))
     return planes
