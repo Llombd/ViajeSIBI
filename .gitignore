@@ -6,3 +6,6 @@ __pycache__/
 .DS_Store
 
 .viajesibi.sqlite3*
+
+# Entregas académicas para OSF, no nuevos archivos del repositorio.
+Diario_semanal_*

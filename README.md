@@ -150,9 +150,10 @@ simulada y guardar su resultado. **Comparaciones guardadas** conserva también l
 mediciones antiguas con sus nombres y trazas originales.
 
 Se muestran coste conjunto, viajes dentro del presupuesto, consultas y decisiones.
-Los resultados pueden favorecer a cualquiera de los métodos. En los tres casos
-con viaje válido de la tanda del 16 de noviembre, el agente único obtuvo menor
-precio que el equipo. No se presenta esa tanda como superioridad del equipo.
+Los resultados pueden favorecer a cualquiera de los métodos. En la evaluación
+final del 29 de noviembre, con Qwen3 real y ofertas ficticias, el agente único
+obtuvo mejor precio en los tres casos y cumplió el presupuesto en los tres;
+el equipo lo cumplió en uno. No se presenta esa tanda como superioridad del equipo.
 
 Más detalles y comandos en [evals/README.md](evals/README.md).
 
@@ -246,7 +247,12 @@ pero conserva las comprobaciones de costes, presupuestos, filtros y guardados.
 - `tests/`: pruebas automáticas de las funciones que se mantienen.
 - `evals/`: evaluación actual, demostraciones e informes de referencia.
 - `evals/historico/`: mediciones anteriores conservadas, incluidos fallos y regresiones.
-- `output/pdf/`: diarios académicos anteriores.
+- `output/pdf/`: diarios históricos incorporados antes de separar las entregas académicas.
+
+Los diarios semanales nuevos se preparan fuera del repositorio para entregarlos
+en OSF. GitHub conserva el código, las instrucciones y las evidencias técnicas de
+evaluación. Los diarios históricos ya registrados no implican que deban añadirse
+nuevas entregas aquí.
 
 El prototipo de terminal con quince destinos ficticios se mantiene por compatibilidad
 (`.venv/bin/python -B -m src.main`). Su código usa `agent.py`, `tools.py`,
@@ -260,16 +266,10 @@ no se borran y los resultados históricos no se atribuyen a la versión actual.
 
 ## Revisión semanal del 23 al 29 de noviembre
 
-La revisión del 29 de noviembre pasa **254 pruebas automáticas sin omisiones**.
-Se ha reforzado la lectura de respuestas incompletas de tren y autobús y el cierre
-al agotarse los límites, sin añadir agentes, pantallas ni proveedores. Los informes
-anteriores se conservan separados en `evals/historico`; no representan resultados
-actuales. La evaluación del 25 de noviembre quedó incompleta y no demuestra una
-ventaja del equipo. Consulta [el estado de la evaluación](evals/README.md).
-
-### Comprobación final del 29 de noviembre
-
-Después de las correcciones adicionales pasan **259 pruebas sin omisiones**.
+La versión final de la revisión pasa **259 pruebas sin omisiones**. Se ha reforzado
+la lectura de respuestas incompletas de tren y autobús y el cierre al agotarse los
+límites, sin añadir agentes, pantallas ni proveedores. Los informes anteriores se
+conservan separados en `evals/historico`; no representan resultados actuales.
 El especialista de transporte decide qué búsqueda realizar; la herramienta
 compara hasta dos regresos y reserva una consulta para la estancia cuando falta.
 También se controlan decisiones JSON inválidas y se conservan resultados ante
