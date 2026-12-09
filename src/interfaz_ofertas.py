@@ -333,6 +333,8 @@ def mostrar_formulario(simulada=False, comparar=False):
                        origen_fijo=origen_fijo, tipos=tipos, nota=nota_minima,
                        medios=medios, objetivo=objetivo_opciones, ambito=ambito, continente=continente,
                        buscar_ahorro=buscar_ahorro, **topes)
+    panel_actividad = st.empty() if not comparar else None
+    resumen_terrestre = ""
     if buscar:
         st.session_state.pop(resultado_clave, None)
         if not medios:
@@ -361,7 +363,12 @@ def mostrar_formulario(simulada=False, comparar=False):
             DatosViaje().guardar_prioridades_ofertas(perfil_actualizado)
             st.session_state.perfil_ofertas = perfil_actualizado
         try:
-            with st.status("Comparando métodos…" if comparar else "Actividad de los agentes", expanded=True) as estado:
+            with (st.status("Comparando métodos…", expanded=True) if comparar
+                  else panel_actividad.container(border=True)) as estado:
+                if not comparar:
+                    st.subheader("Actividad de los agentes")
+                    fase = st.empty()
+                    fase.caption("Preparando la búsqueda…")
                 with st.container(height=280):
                     actividad = st.empty()
                 pasos_en_vivo = []
@@ -370,8 +377,14 @@ def mostrar_formulario(simulada=False, comparar=False):
                     # Solo acciones y resultados del sistema; nunca razonamiento
                     # interno, peticiones completas ni credenciales.
                     pasos_en_vivo.append(texto)
-                    actividad.text("\n".join(pasos_en_vivo))
-                    estado.update(label=texto)
+                    if comparar:
+                        actividad.text("\n".join(pasos_en_vivo))
+                        estado.update(label=texto)
+                    else:
+                        fase.caption(texto)
+                        actividad.markdown("\n\n".join(
+                            formatear_paso(numero, paso) for numero, paso in enumerate(pasos_en_vivo, 1)
+                        ))
 
                 terrestre = ClienteTransporteReal(clave_terrestre.strip(), max_consultas=24 if comparar else 12)
 
@@ -418,12 +431,18 @@ def mostrar_formulario(simulada=False, comparar=False):
                     planes = [dict(plan, criterios_busqueda=criterios_oferta) for plan in planes]
                     resultado = planes, registro, primer_total, presupuesto, origen, adultos, margen, uuid4().hex
                 if not simulada and terrestre.consultas:
-                    st.caption(f"API.SH: {terrestre.consultas} peticiones en esta ejecución, incluidas las búsquedas de ciudades. "
-                               "Cada ida y cada vuelta se consultan por separado.")
-                estado.update(label="Consultas finalizadas. Revisa los resultados y sus avisos.",
-                              state="complete", expanded=False)
+                    resumen_terrestre = (f"API.SH: {terrestre.consultas} peticiones en esta ejecución, incluidas las búsquedas de ciudades. "
+                                         "Cada ida y cada vuelta se consultan por separado.")
+                if comparar:
+                    if resumen_terrestre:
+                        st.caption(resumen_terrestre)
+                    estado.update(label="Consultas finalizadas. Revisa los resultados y sus avisos.",
+                                  state="complete", expanded=False)
         except (ErrorOfertas, ErrorOllama) as error:
-            estado.update(label="No se pudo completar la búsqueda.", state="error", expanded=True)
+            if comparar:
+                estado.update(label="No se pudo completar la búsqueda.", state="error", expanded=True)
+            else:
+                fase.caption("Búsqueda interrumpida. Puedes revisar los pasos realizados.")
             st.error(str(error))
             return
         st.session_state[resultado_clave] = resultado
@@ -445,7 +464,18 @@ def mostrar_formulario(simulada=False, comparar=False):
             DatosViaje().guardar_comparacion(identificador, resultados, limite, simulada)
             st.success("Comparación guardada. Puedes abrirla en Evaluación → Comparaciones guardadas.")
         return
-    mostrar_resultado(resultado, demostracion=simulada, ficticia=simulada)
+    if buscar:
+        panel_actividad.empty()
+    with panel_actividad.container(border=True):
+        st.subheader("Actividad de los agentes")
+        st.caption("Búsqueda finalizada · encargos, decisiones y resultados en el orden en que ocurrieron.")
+        if resultado[1]:
+            mostrar_traza(resultado[1])
+        else:
+            st.info("Esta búsqueda no registró decisiones de los agentes.")
+        if resumen_terrestre:
+            st.caption(resumen_terrestre)
+    mostrar_resultado(resultado, demostracion=simulada, ficticia=simulada, mostrar_registro=False)
     if not simulada and st.button("Guardar esta búsqueda para la demo"):
         DatosViaje().guardar_demostracion(resultado)
         st.success("Búsqueda guardada. Puedes abrirla en el modo demostración.")
@@ -533,6 +563,13 @@ def mostrar_comparacion(resultados, presupuesto, simulada=True):
             mostrar_traza(traza)
 
 
+def formatear_paso(numero, paso):
+    rol, separador, mensaje = paso.partition("] ")
+    if rol.startswith("[") and separador:
+        return f"**{numero}. {rol[1:]}**  \n{mensaje}"
+    return f"{numero}. {paso}"
+
+
 def mostrar_traza(registro, paso_a_paso=False):
     """Reproduce la traza original en orden, incluidos los guardados anteriores."""
     hasta = len(registro)
@@ -541,11 +578,7 @@ def mostrar_traza(registro, paso_a_paso=False):
         st.info(registro[hasta - 1])
     with st.container(height=320 if hasta > 5 else "content"):
         for numero, paso in enumerate(registro[:hasta], 1):
-            rol, separador, mensaje = paso.partition("] ")
-            if rol.startswith("[") and separador:
-                st.markdown(f"**{numero}. {rol[1:]}**  \n{mensaje}")
-            else:
-                st.write(f"{numero}. {paso}")
+            st.markdown(formatear_paso(numero, paso))
 
 
 def mostrar_demo_replanteamiento():
@@ -619,9 +652,9 @@ def mostrar_demostraciones(origen_demo):
     mostrar_resultado(resultado, demostracion=True, ficticia=simulada)
 
 
-def mostrar_resultado(resultado, demostracion=False, ficticia=False, paso_a_paso=False):
+def mostrar_resultado(resultado, demostracion=False, ficticia=False, paso_a_paso=False, mostrar_registro=True):
     planes, registro, primer_total, limite, salida, personas, margen, busqueda = resultado
-    if registro:
+    if registro and mostrar_registro:
         st.subheader("Trabajo del equipo de agentes")
         st.caption("Sigue los encargos de Coordinación, las decisiones de los especialistas y los datos que devuelven.")
         mostrar_traza(registro, paso_a_paso=paso_a_paso)

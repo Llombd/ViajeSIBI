@@ -427,20 +427,32 @@ class TestInterfaz(unittest.TestCase):
         app = self.abrir("clave-ficticia")
         app.selectbox[0].set_value("LEN")
         next(c for c in app.text_input if c.label == "Gustos (opcional)").set_value("cultura")
+        traza = [
+            "[Coordinación] Pedir a Destinos otra ciudad o fecha",
+            "[Destinos] Se consulta Madrid.",
+            "[Transporte → Coordinación] Ida y vuelta desde 200 €.",
+            "[Alojamiento → Coordinación] Estancia desde 400 €.",
+            "[Coordinación] Coste comprobado: 600 €.",
+        ]
         def buscar(*args, **kwargs):
-            kwargs["progreso"]("[Destinos] Se consulta Madrid.")
-            kwargs["progreso"]("[Coordinación] Coste comprobado: 600 €.")
+            for paso in traza:
+                kwargs["progreso"](paso)
             a, b = args[3][0]
             return [dict(ciudad="Madrid", total=600, vuelo=200, alojamiento=400,
                          nombre="Estancia de prueba", ida_fecha=a, vuelta_fecha=b,
-                         ida=[], vuelta=[])], [], 600
+                         ida=[], vuelta=[])], traza, 600
         with patch("src.interfaz_ofertas.planificar_con_alternativas", side_effect=buscar):
             app.button[0].click().run()
         self.assertFalse(app.exception)
-        self.assertTrue(any("[Destinos] Se consulta Madrid." in e.value for e in app.text))
+        encabezados = [e.value for e in app.subheader]
+        self.assertEqual(encabezados.count("Actividad de los agentes"), 1)
+        self.assertLess(encabezados.index("Actividad de los agentes"), encabezados.index("Opciones desde León"))
+        for texto in ("Se consulta Madrid.", "Ida y vuelta desde 200 €.", "Estancia desde 400 €.", "Coste comprobado: 600 €."):
+            self.assertTrue(any(texto in e.value for e in app.markdown))
         self.assertTrue(any("Por qué se muestra esta opción" in e.value for e in app.markdown))
         self.assertTrue(any("no ha sido verificada" in e.value for e in app.markdown))
         next(b for b in app.button if b.label.startswith("Guardar esta búsqueda")).click().run()
+        self.assertTrue(any("Coste comprobado: 600 €." in e.value for e in app.markdown))
         guardado = DatosViaje().demostraciones()[0][1][0][0]
         self.assertEqual(guardado["criterios_busqueda"]["gustos"], ["cultura"])
         self.assertTrue(guardado["criterios_busqueda"]["fechas_consultables"])
