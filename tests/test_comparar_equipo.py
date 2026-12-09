@@ -19,6 +19,20 @@ class ClienteDePrueba:
 
 
 class TestCompararEquipo(unittest.TestCase):
+    def test_los_topes_de_gasto_se_aplican_a_ambos_metodos(self):
+        fecha = [(date(2027, 3, 2), date(2027, 3, 5))]
+        for topes, estado in (
+            ({"max_transporte": 1}, "transporte_supera_tope"),
+            ({"max_alojamiento": 1}, "alojamiento_supera_tope"),
+        ):
+            with self.subTest(topes=topes):
+                resultados = comparar_un_agente_y_equipo(
+                    ClienteDePrueba(), consultar_catalogo_ficticio, "VLC", fecha, "", 2, 2000, **topes,
+                )
+                for _, observaciones, planes, _ in resultados:
+                    self.assertEqual(planes, [])
+                    self.assertTrue(any(o.get("diagnostico", {}).get("estado") == estado for o in observaciones))
+
     def test_comparacion_respeta_medios_y_limite_de_consultas(self):
         from unittest.mock import Mock
         proveedor = Mock(side_effect=consultar_catalogo_ficticio)

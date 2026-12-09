@@ -218,6 +218,15 @@ def mostrar_formulario(simulada=False, comparar=False):
             presupuesto_persona = dinero.number_input("Presupuesto por persona para transporte y alojamiento (€)",
                                                       min_value=1, value=400, key=campo("presupuesto"))
             presupuesto = presupuesto_persona * adultos
+            tope_transporte, tope_alojamiento = st.columns(2)
+            max_transporte = tope_transporte.number_input(
+                "Tope para transporte del grupo (€)", min_value=0, value=0, key=campo("max_transporte"),
+                help="Máximo para la ida y vuelta de todo el grupo. Usa 0 si no quieres un tope propio.",
+            ) or None
+            max_alojamiento = tope_alojamiento.number_input(
+                "Tope para alojamiento del grupo (€)", min_value=0, value=0, key=campo("max_alojamiento"),
+                help="Máximo para toda la estancia del grupo. Usa 0 si no quieres un tope propio.",
+            ) or None
             margen_persona = st.number_input("¿Cuánto más considerarías pagar por persona? (€)", min_value=0, max_value=100,
                                              value=perfil.get("margen_persona", 50), disabled=comparar, key=campo("margen"))
             margen = 0 if comparar else min(margen_persona * adultos, 100)
@@ -291,9 +300,14 @@ def mostrar_formulario(simulada=False, comparar=False):
         resumen_grupo.metric("Viajeros y estancia", f"{adultos} adultos · {noches} noches")
         st.caption("Las noches indicadas corresponden al intervalo de viaje. Si hay vuelos que cambian de día, cada resultado muestra las noches reales de hotel; no se alarga el viaje automáticamente.")
         resumen_presupuesto.metric("Presupuesto del grupo", f"{presupuesto:.0f} €")
+        buscar_ahorro = not comparar and st.checkbox(
+            "Seguir buscando un precio menor", key=campo("buscar_ahorro"),
+            help="Sigue comparando opciones hasta agotar las revisiones disponibles o alcanzar el límite de búsqueda.",
+        )
         objetivo_opciones = 3 if comparar else st.number_input(
             "Opciones válidas que quieres comprobar", min_value=1, max_value=3, value=3,
-            help="Con una opción, la búsqueda se detiene al encontrar un viaje dentro del presupuesto base.", key=campo("objetivo"))
+            help="Al alcanzar esta cantidad, el equipo puede cerrar la búsqueda.", key=campo("objetivo"),
+            disabled=buscar_ahorro)
         st.caption("Ámbito: " + AMBITOS[ambito] + " · Continente: " + CONTINENTES[continente])
         st.caption(f"{'Fechas exactas' if modo == 'Tengo fechas exactas' else 'Periodo de búsqueda'}: "
                    f"{ida:%d/%m/%Y} a {vuelta:%d/%m/%Y}.")
@@ -307,11 +321,13 @@ def mostrar_formulario(simulada=False, comparar=False):
     )
     if comparar:
         resultado_clave += "_equipo"
+    topes = dict(max_transporte=max_transporte, max_alojamiento=max_alojamiento)
     condiciones = dict(origen=origen, ida=ida, vuelta=vuelta, noches=noches,
                        adultos=adultos, presupuesto=presupuesto, margen=margen,
                        preferencias=preferencias, imprescindibles=imprescindibles,
                        origen_fijo=origen_fijo, tipos=tipos, nota=nota_minima,
-                       medios=medios, objetivo=objetivo_opciones, ambito=ambito, continente=continente)
+                       medios=medios, objetivo=objetivo_opciones, ambito=ambito, continente=continente,
+                       buscar_ahorro=buscar_ahorro, **topes)
     if buscar:
         st.session_state.pop(resultado_clave, None)
         if not medios:
@@ -376,6 +392,7 @@ def mostrar_formulario(simulada=False, comparar=False):
                         ClienteOllama(), consultar_filtrado, origen, fechas, gustos, adultos, presupuesto,
                         **({"medios": medios} if medios != ("avion",) else {}),
                         progreso=mostrar_progreso, ambito=ambito, continente=continente,
+                        **topes,
                     )
                     resultado = resultados, presupuesto, uuid4().hex
                 else:
@@ -384,10 +401,12 @@ def mostrar_formulario(simulada=False, comparar=False):
                         margen=margen, origen_fijo=origen_fijo, imprescindibles=imprescindibles,
                         equipo=True, objetivo_opciones=objetivo_opciones,
                         medios=medios, progreso=mostrar_progreso, ambito=ambito, continente=continente,
+                        buscar_ahorro=buscar_ahorro, **topes,
                     )
                     criterios_oferta = dict(
                         gustos=list(dict.fromkeys(gustos)), tipos=tipos, nota_minima=nota_minima, ambito=ambito, continente=continente,
                         fechas_consultables=[[a.isoformat(), b.isoformat()] for a, b in fechas],
+                        **topes,
                     )
                     planes = [dict(plan, criterios_busqueda=criterios_oferta) for plan in planes]
                     resultado = planes, registro, primer_total, presupuesto, origen, adultos, margen, uuid4().hex

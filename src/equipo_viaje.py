@@ -71,6 +71,8 @@ class EquipoViaje:
             "Reparte el trabajo entre destinos, transporte y alojamiento. "
             "Minimiza el coste conjunto de destino/fechas, transporte y estancia. "
             "Después de recibir ambos costes puedes volver a Transporte, a Alojamiento o a Destinos. "
+            "Si un componente supera su tope, prueba otro medio, estancia, fecha o destino permitido. "
+            "Un componente más caro puede compensar si respeta su tope y el otro baja más. "
             "Tras una consulta de cada especialista evalúa si merece la pena repetir o explorar otra ciudad. "
             "Evita repetir ordenaciones sin indicios de mejora. Si ya consultaste por precio y "
             "encontraste un total completo, explorar otro destino suele aportar más información que "
@@ -80,7 +82,7 @@ class EquipoViaje:
             "Cambia fechas solo dentro de los periodos autorizados; no cambies preferencias obligatorias."
         ), self)
         self.destinos = AgenteRol("Destinos", (
-            "Elige una ciudad y fechas según los gustos y los informes de los especialistas. "
+            "Elige una ciudad y fechas según los gustos, los topes de gasto y los informes de los especialistas. "
             "Ten en cuenta el coste conjunto, no solo el transporte. "
             "Con pocos intentos, prioriza otra ciudad cuando ya hay un total completo para la anterior. "
             "Repetir fechas de la misma ciudad es útil cuando faltan ofertas, hay una preferencia "
@@ -170,7 +172,9 @@ class EquipoViaje:
     def actualizar_estancias(self, estado):
         """Reabre solo consultas de hotel pendientes para los transportes observados."""
         c = estado["contexto"]
-        periodos = list(dict.fromkeys(periodo_estancia(v) for v in estado["vuelos"]))
+        tope = c["topes_componentes"]["transporte"]
+        estado["vuelos_admisibles"] = [v for v in estado["vuelos"] if tope is None or v[0] <= tope]
+        periodos = list(dict.fromkeys(periodo_estancia(v) for v in estado["vuelos_admisibles"]))
         estado["periodos_estancia"] = periodos or [(str(c["ida"]), str(c["vuelta"]))]
         consultadas = estado.setdefault("estancias_consultadas", set())
         estado["ordenes_estancias"] = {
@@ -212,8 +216,10 @@ class EquipoViaje:
         return alojamientos
 
     def planificar(self, origen, fechas, gustos, adultos, presupuesto, margen=0,
-                   intentos=3, objetivo=3, experiencia=()):
+                   intentos=3, objetivo=3, experiencia=(), *, max_transporte=None,
+                   max_alojamiento=None, buscar_ahorro=False):
         planes, informes = [], self.informes
+        topes = {"transporte": max_transporte, "alojamiento": max_alojamiento}
         vistos = set()
         actual = None
         primer_total = None
@@ -225,28 +231,29 @@ class EquipoViaje:
             acciones = {}
             validos = {p["aeropuerto"] for p in planes
                        if p["impuestos_confirmados"] and p["total"] <= presupuesto}
-            if len(validos) >= objetivo:
+            if not buscar_ahorro and len(validos) >= objetivo:
                 acciones["terminar"] = "Cerrar con las ofertas ya comprobadas"
+            vuelos_admisibles = actual["vuelos_admisibles"] if actual else []
+            minimo = min((v[0] for v in vuelos_admisibles), default=None)
+            transporte_bloquea = minimo is None or minimo > presupuesto + margen
             puede_revisar = (actual is None or actual["estancia_consultada"]
-                             or (actual["transporte_consultado"] and
-                                 (not actual["vuelos"] or min(v[0] for v in actual["vuelos"]) > presupuesto + margen)))
+                             or (actual["transporte_consultado"] and transporte_bloquea))
             if len(vistos) < intentos and puede_revisar:
                 acciones["destino"] = "Pedir a Destinos otra ciudad o fecha"
-            hotel_imposible = (actual and actual["alojamientos"] and not actual["ordenes_estancias"]
-                                and min(a[0] for a in actual["alojamientos"]) > presupuesto + margen)
             transportes_disponibles = actual and any(
                 self.max_consultas - self.consultas >= (1 if k in ("tren", "autobus") else 2)
                 for k in actual["ordenes_vuelos"])
-            if actual and not hotel_imposible and transportes_disponibles and (
+            if actual and transportes_disponibles and (
                     not actual["transporte_consultado"] or actual["estancia_consultada"]
-                    or not actual["vuelos"] or min(v[0] for v in actual["vuelos"]) > presupuesto + margen):
+                    or transporte_bloquea):
                 acciones["transporte"] = (
                     "Revisar transporte del mismo destino con los costes de estancia observados"
                     if actual["estancia_consultada"] else "Pedir a Transporte opciones para el destino actual"
                 )
             if actual and actual["ordenes_estancias"]:
-                minimo = min((v[0] for v in actual["vuelos"]), default=0)
-                if minimo <= presupuesto + margen:
+                # Sin precios observados, el hotel puede consultarse primero o mientras
+                # se intenta recuperar transporte. Con tarifas, solo vale un transporte admisible.
+                if not actual["vuelos"] or not transporte_bloquea:
                     acciones["alojamiento"] = (
                         "Revisar otras estancias del mismo destino conservando los vuelos"
                         if actual["estancia_consultada"] else "Pedir a Alojamiento una estancia para completar el viaje"
@@ -260,8 +267,11 @@ class EquipoViaje:
                     "origen": origen, "adultos": adultos, "gustos": gustos,
                     "medios_permitidos": self.medios,
                     "presupuesto": presupuesto, "margen": margen,
+                    "topes_componentes": topes,
                     "consultas_disponibles": self.max_consultas - self.consultas,
-                    "mejor_total_comprobado": min((p["total"] for p in planes), default=None),
+                    "mejor_total_comprobado": min(
+                        (p["total"] for p in planes if p["impuestos_confirmados"]), default=None,
+                    ),
                     "informes": informes, "consulta_actual": actual and dict(
                         actual["contexto"], transporte_consultado=actual["transporte_consultado"],
                         estancia_consultada=actual["estancia_consultada"],
@@ -291,13 +301,15 @@ class EquipoViaje:
                     elegido = self.destinos.decidir(
                         {k: f"{CIUDADES[c]} · {a} a {b}" for k, (c, (a, b)) in candidatos.items()},
                         {"origen": origen, "adultos": adultos, "gustos": gustos, "informes": informes, "presupuesto": presupuesto,
+                         "topes_componentes": topes,
                          "medios_permitidos": self.medios,
                          "experiencia_orientativa": experiencia},
                     )
                     destino, (ida, vuelta) = candidatos[elegido]
                     vistos.add(candidatos[elegido])
                     contexto = dict(origen=origen, destino=destino, ida=ida, vuelta=vuelta,
-                                    gustos=gustos, adultos=adultos, maximo=presupuesto + margen)
+                                    gustos=gustos, adultos=adultos, maximo=presupuesto + margen,
+                                    topes_componentes=topes)
                     actual = dict(
                         contexto=contexto, vuelos=[], alojamientos=[], transporte_consultado=False,
                         estancia_consultada=False,
@@ -322,19 +334,29 @@ class EquipoViaje:
                         estado="sin_alojamiento" if actual["vuelos"] else "sin_vuelos",
                         vuelo_minimo=informes[-1]["vuelo_minimo"],
                     )
+                    if actual["vuelos"] and not actual["vuelos_admisibles"]:
+                        informes[-1]["diagnostico"].update(estado="transporte_supera_tope", tope=max_transporte)
+                        self.informar(f"[Coordinación] El transporte más barato supera el tope de {max_transporte:.2f} €.")
                 elif accion == "alojamiento":
                     c = actual["contexto"]
                     actual["estancia_consultada"] = True
-                    restante = presupuesto + margen - min((v[0] for v in actual["vuelos"]), default=0)
+                    restante = presupuesto + margen - min((v[0] for v in actual["vuelos_admisibles"]), default=0)
+                    if max_alojamiento is not None:
+                        restante = min(restante, max_alojamiento)
                     estancias = self.buscar_estancias(
                         dict(engine="google_hotels", q=CIUDADES[c["destino"]],
                              check_in_date=str(c["ida"]), check_out_date=str(c["vuelta"]),
                              adults=adultos, currency="EUR", hl="es", gl="es"), {**c, "costes_comprobados": informes[-1]}, restante, actual,
                     )
                     informes[-1]["alojamiento_minimo"] = min((a[0] for a in estancias), default=None)
+                    if max_alojamiento is not None and estancias and all(a[0] > max_alojamiento for a in estancias):
+                        informes[-1]["diagnostico"] = {"estado": "alojamiento_supera_tope", "tope": max_alojamiento}
+                        self.informar(f"[Coordinación] La estancia más barata supera el tope de {max_alojamiento:.2f} €.")
                 if actual and actual["vuelos"] and actual["alojamientos"]:
                     c = actual["contexto"]
-                    opciones = combinar_ofertas(actual["vuelos"], actual["alojamientos"])
+                    opciones = combinar_ofertas(
+                        actual["vuelos_admisibles"], actual["alojamientos"], max_alojamiento=max_alojamiento,
+                    )
                     if opciones:
                         mejor = opciones[0]
                         informes[-1]["impuestos_confirmados"] = mejor["impuestos_confirmados"]

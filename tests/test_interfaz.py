@@ -31,6 +31,18 @@ class TestInterfaz(unittest.TestCase):
             proveedor.assert_not_called()
         self.assertTrue(any("Introduce tu clave de API.SH" in w.value for w in app.warning))
 
+    def test_formulario_envia_topes_independientes_y_modo_ahorro(self):
+        app = self.abrir("clave-ficticia")
+        app.selectbox[0].set_value("VLC")
+        next(c for c in app.number_input if c.label.startswith("Tope para transporte")).set_value(300)
+        next(c for c in app.checkbox if c.label == "Seguir buscando un precio menor").check()
+        with patch("src.interfaz_ofertas.planificar_con_alternativas", return_value=([], [], None)) as buscar:
+            app.button[0].click().run()
+        self.assertFalse(app.exception)
+        self.assertEqual(buscar.call_args.kwargs["max_transporte"], 300)
+        self.assertIsNone(buscar.call_args.kwargs["max_alojamiento"])
+        self.assertTrue(buscar.call_args.kwargs["buscar_ahorro"])
+
     def test_busqueda_simulada_solo_tren_muestra_estaciones_y_respeta_exclusion(self):
         app = self.abrir()
         app.session_state["apartado_viajesibi"] = "Demostraciones"

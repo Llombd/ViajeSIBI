@@ -81,7 +81,7 @@ class TestVuelosNocturnos(unittest.TestCase):
             (50, "Otro periodo", True, 4, ("2027-02-01", "2027-02-05")),
         ]), [])
 
-    def equipo(self, decisiones, proveedor, limite=12):
+    def equipo(self, decisiones, proveedor, limite=12, presupuesto=2000, **topes):
         cliente = Mock()
         acciones = iter(decisiones)
         def decidir(mensajes, formato):
@@ -90,7 +90,9 @@ class TestVuelosNocturnos(unittest.TestCase):
             return json.dumps({"accion": accion})
         cliente.consultar_json.side_effect = decidir
         equipo = EquipoViaje(cliente, proveedor, max_consultas=limite)
-        planes, _, _ = equipo.planificar("MAD", [(date(2027, 2, 1), date(2027, 2, 5))], "", 2, 2000, objetivo=1, intentos=1)
+        planes, _, _ = equipo.planificar(
+            "MAD", [(date(2027, 2, 1), date(2027, 2, 5))], "", 2, presupuesto, objetivo=1, intentos=1, **topes,
+        )
         self.assertLessEqual(equipo.consultas, limite)
         return planes
 
@@ -105,6 +107,23 @@ class TestVuelosNocturnos(unittest.TestCase):
         planes = self.equipo(["destino", "NRT:0", "alojamiento", "3", "transporte", "2", "alojamiento", "3", "terminar"], proveedor_nocturno())
         self.assertEqual(planes[0]["total"], 500)
         self.assertEqual(planes[0]["estancia_entrada"], "2027-02-02")
+
+    def test_hotel_fuera_de_tope_no_bloquea_un_vuelo_que_acorta_la_estancia(self):
+        base = proveedor_nocturno()
+
+        def consultar(parametros):
+            datos = base(parametros)
+            if parametros["engine"] == "google_hotels" and parametros["check_in_date"] == "2027-02-01":
+                datos["properties"][0]["total_rate"]["extracted_after_taxes_fees"] = 700
+            return datos
+
+        planes = self.equipo(
+            ["destino", "NRT:0", "alojamiento", "3", "alojamiento", "8",
+             "transporte", "2", "alojamiento", "3", "terminar"],
+            consultar, presupuesto=600, max_alojamiento=300,
+        )
+        self.assertEqual([(p["estancia_entrada"], p["alojamiento"], p["total"]) for p in planes],
+                         [("2027-02-02", 300, 500)])
 
     def test_limite_no_presenta_hotel_de_fechas_incompatibles(self):
         planes = self.equipo(["destino", "NRT:0", "alojamiento", "3", "transporte", "2"], proveedor_nocturno(), limite=3)

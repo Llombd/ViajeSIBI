@@ -127,6 +127,68 @@ class TestEquipoViaje(unittest.TestCase):
         self.assertIn('"alojamiento_minimo": 700', memoria_destinos)
         self.assertIn('"total": 900', memoria_destinos)
 
+    def test_tope_de_transporte_replantea_aunque_el_hotel_sea_barato(self):
+        acciones = iter(("destino", "OPO:0", "alojamiento", "3", "transporte", "2",
+                         "destino", "LIS:0", "transporte", "2", "alojamiento", "3", "terminar"))
+        cliente = Mock()
+
+        def decidir(mensajes, formato):
+            accion = next(acciones)
+            self.assertIn(accion, formato["properties"]["accion"]["enum"])
+            if accion == "LIS:0":
+                informe = json.loads(mensajes[-1]["content"])["informe"]["informes"][0]
+                self.assertEqual(informe["alojamiento_minimo"], 100)
+                self.assertEqual(informe["vuelo_minimo"], 500)
+                self.assertEqual(informe["diagnostico"]["estado"], "transporte_supera_tope")
+            return json.dumps({"accion": accion})
+
+        def ofertas(parametros):
+            datos = consultar_catalogo_ficticio(parametros)
+            if parametros["engine"] == "google_hotels":
+                precio = 100 if parametros["q"].startswith("Oporto") else 250
+                return {"properties": [{"name": "Estancia", "total_rate": {"extracted_after_taxes_fees": precio}}]}
+            if "departure_token" in parametros:
+                for vuelo in datos["best_flights"]:
+                    vuelo["price"] = 500 if parametros["arrival_id"] == "OPO" else 300
+            return datos
+
+        cliente.consultar_json.side_effect = decidir
+        equipo = EquipoViaje(cliente, ofertas)
+        planes, _, _ = equipo.planificar(
+            "VLC", [(date(2027, 2, 1), date(2027, 2, 4))], "", 2, 800,
+            objetivo=1, max_transporte=300, max_alojamiento=250,
+        )
+        self.assertEqual([(p["aeropuerto"], p["total"]) for p in planes], [("LIS", 550)])
+
+    def test_buscar_ahorro_sigue_comparando_despues_del_primer_viaje_valido(self):
+        acciones = iter(("destino", "OPO:0", "transporte", "2", "alojamiento", "3",
+                         "destino", "LIS:0", "transporte", "2", "alojamiento", "3"))
+        cliente = Mock()
+
+        def decidir(mensajes, formato):
+            accion = next(acciones)
+            self.assertIn(accion, formato["properties"]["accion"]["enum"])
+            self.assertNotIn("terminar", formato["properties"]["accion"]["enum"])
+            return json.dumps({"accion": accion})
+
+        def ofertas(parametros):
+            if parametros["engine"] == "google_hotels":
+                precio = 300 if parametros["q"].startswith("Oporto") else 100
+                return {"properties": [{"name": "Estancia", "total_rate": {"extracted_after_taxes_fees": precio}}]}
+            datos = consultar_catalogo_ficticio(parametros)
+            if "departure_token" in parametros:
+                for vuelo in datos["best_flights"]:
+                    vuelo["price"] = 250 if parametros["arrival_id"] == "OPO" else 300
+            return datos
+
+        cliente.consultar_json.side_effect = decidir
+        equipo = EquipoViaje(cliente, ofertas, max_consultas=8)
+        planes, _, _ = equipo.planificar(
+            "VLC", [(date(2027, 2, 1), date(2027, 2, 4))], "", 2, 800, objetivo=1,
+            buscar_ahorro=True,
+        )
+        self.assertEqual([(p["aeropuerto"], p["total"]) for p in planes], [("LIS", 400), ("OPO", 550)])
+
     def test_accion_invalida_cierra_sin_ejecutar_herramientas(self):
         cliente = Mock()
         cliente.consultar_json.return_value = '{"accion":"inventada"}'

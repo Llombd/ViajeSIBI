@@ -40,6 +40,10 @@ def explicar_opcion(plan, origen, presupuesto):
             textos.append("No se indicaron gustos para orientar esta búsqueda.")
         if criterios.get("tipos") is not None or criterios.get("nota_minima", 0) > 0:
             textos.append("Se aplicaron los filtros de tipo y/o valoración de alojamiento indicados en esa búsqueda.")
+        for campo, componente in (("max_transporte", "transporte"), ("max_alojamiento", "alojamiento")):
+            tope = criterios.get(campo)
+            if tope is not None:
+                textos.append(f"El tope de {componente} en esta búsqueda era de {tope:.2f} € para el grupo.")
     if plan.get("preferencias_omitidas"):
         textos.append("Gustos que dejaron de guiar esta alternativa: " + ", ".join(plan["preferencias_omitidas"]) + ".")
     textos.append("Se compara con las opciones consultadas; no se garantiza el precio más bajo de todo el mercado.")

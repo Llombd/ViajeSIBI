@@ -108,7 +108,9 @@ def periodo_estancia(transporte):
     return None
 
 
-def buscar_planes(consultar, origen, destino, ciudad, ida, vuelta, adultos, presupuesto, *, diagnostico=None, limite_total=None, medios=("avion",)):
+def buscar_planes(consultar, origen, destino, ciudad, ida, vuelta, adultos, presupuesto, *,
+                  diagnostico=None, limite_total=None, medios=("avion",),
+                  max_transporte=None, max_alojamiento=None):
     """Combina resultados del proveedor sin completar precios o tramos ausentes."""
     # Conserva también los resultados parciales: sin hotel puede haber un vuelo útil.
     if diagnostico is None:
@@ -136,6 +138,11 @@ def buscar_planes(consultar, origen, destino, ciudad, ida, vuelta, adultos, pres
 
     diagnostico.update(estado="sin_alojamiento", vuelos=len(vuelos),
                        vuelo_minimo=min(vuelo[0] for vuelo in vuelos))
+    if max_transporte is not None:
+        vuelos = [vuelo for vuelo in vuelos if vuelo[0] <= max_transporte]
+        if not vuelos:
+            diagnostico.update(estado="transporte_supera_tope", tope=max_transporte)
+            return [], registro
 
     # Una estancia no puede abaratar un vuelo que ya supera todo el máximo.
     # Solo descartamos las combinaciones de vuelos consultadas, no toda la ruta.
@@ -158,10 +165,12 @@ def buscar_planes(consultar, origen, destino, ciudad, ida, vuelta, adultos, pres
         })
         alojamientos.extend((*hotel, (entrada, salida)) for hotel in extraer_alojamientos(hoteles))
         registro.append(f"Estancia comprobada: {entrada} a {salida} (fechas locales del destino).")
-    planes = combinar_ofertas(vuelos, alojamientos)
+    planes = combinar_ofertas(vuelos, alojamientos, max_alojamiento=max_alojamiento)
     diagnostico["alojamientos"] = len(alojamientos)
     if alojamientos:
         diagnostico.update(estado="con_ofertas", alojamiento_minimo=min(hotel[0] for hotel in alojamientos))
+        if not planes and max_alojamiento is not None:
+            diagnostico.update(estado="alojamiento_supera_tope", tope=max_alojamiento)
     registro.extend([
         f"Transporte: {len(vuelos)} idas y vueltas con precio, entre las opciones de ida consultadas.",
         f"Alojamiento: {sum(a[2] for a in alojamientos)} tarifas con impuestos y "
@@ -224,7 +233,7 @@ def extraer_alojamientos(hoteles):
     return alojamientos
 
 
-def combinar_ofertas(vuelos, alojamientos):
+def combinar_ofertas(vuelos, alojamientos, *, max_transporte=None, max_alojamiento=None):
     # Conservamos el campo histórico «vuelo» en los guardados. Ahora contiene
     # el coste del transporte elegido, identificado por «medio_transporte».
     planes = []
@@ -233,11 +242,15 @@ def combinar_ofertas(vuelos, alojamientos):
         if periodo is None:
             continue
         precio_vuelo, tramos_ida, tramos_vuelta, enlace = transporte
+        if max_transporte is not None and precio_vuelo > max_transporte:
+            continue
         for hotel in alojamientos:
             # Sin el periodo consultado no podemos respaldar el precio de estancia.
             if len(hotel) != 5 or tuple(hotel[4]) != periodo:
                 continue
             precio_hotel, nombre, impuestos, nota = hotel[:4]
+            if max_alojamiento is not None and precio_hotel > max_alojamiento:
+                continue
             entrada, salida = map(datetime.fromisoformat, periodo)
             planes.append({
                 "total": precio_vuelo + precio_hotel, "vuelo": precio_vuelo,

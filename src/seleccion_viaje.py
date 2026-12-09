@@ -128,6 +128,10 @@ class DecisionBusqueda:
 def diagnosticar(observado, presupuesto):
     """Describe hechos de las herramientas; no atribuye causas que no conocemos."""
     datos = observado.get("diagnostico", {})
+    if datos.get("estado") == "transporte_supera_tope":
+        return f"El transporte más barato observado supera su tope de {datos['tope']:.2f} € para el grupo."
+    if datos.get("estado") == "alojamiento_supera_tope":
+        return f"La estancia más barata observada supera su tope de {datos['tope']:.2f} € para el grupo."
     if datos.get("estado") == "vuelo_supera_maximo":
         return (f"Solo el transporte comprobado cuesta desde {datos['vuelo_minimo']:.2f} €, "
                 f"por encima del máximo de {datos['limite_total']:.2f} €. "
@@ -239,7 +243,8 @@ def decidir_siguiente_busqueda(cliente, origen, fechas, preferencias, adultos, p
 
 def explorar_ofertas(consultar, origen, propuestas, adultos, presupuesto, replantear=None, fechas=(), observaciones=None,
                     limite_intentos=MAX_BUSQUEDAS, conservar_pendientes=False, limite_total=None, objetivo_opciones=3,
-                    medios=("avion",), destinos_autorizados=None):
+                    medios=("avion",), destinos_autorizados=None, *, max_transporte=None, max_alojamiento=None,
+                    buscar_ahorro=False):
     planes = []
     registro = []
     if observaciones is None:
@@ -247,6 +252,7 @@ def explorar_ofertas(consultar, origen, propuestas, adultos, presupuesto, replan
     primer_total = None
     consultas_totales = 0
     autorizados = set(CIUDADES) if destinos_autorizados is None else set(destinos_autorizados)
+    topes = {k: v for k, v in (("max_transporte", max_transporte), ("max_alojamiento", max_alojamiento)) if v is not None}
     pendientes = [p for p in propuestas if p[0] in autorizados]
     probados = {(o["aeropuerto"], (a, b)) for o in observaciones for a, b in fechas
                 if o.get("ida") == a.isoformat() and o.get("vuelta") == b.isoformat()}
@@ -274,7 +280,7 @@ def explorar_ofertas(consultar, origen, propuestas, adultos, presupuesto, replan
         try:
             opciones, pasos = buscar_planes(consultar_contando, origen, destino, ciudad, ida, vuelta,
                                            adultos, presupuesto, diagnostico=diagnostico, limite_total=limite_total,
-                                           **({"medios": medios} if medios != ("avion",) else {}))
+                                           **({"medios": medios} if medios != ("avion",) else {}), **topes)
         except ErrorConsultaOfertas as error:
             diagnostico["estado"] = "error_consulta"
             opciones, pasos = [], [str(error)]
@@ -296,7 +302,7 @@ def explorar_ofertas(consultar, origen, propuestas, adultos, presupuesto, replan
         registro.append("Diagnóstico comprobado: " + diagnosticar(observado, presupuesto))
         destinos_validos = {p["aeropuerto"] for p in planes
                             if p.get("impuestos_confirmados", True) and p["total"] <= presupuesto}
-        if len(destinos_validos) >= objetivo_opciones:
+        if not buscar_ahorro and len(destinos_validos) >= objetivo_opciones:
             observado["siguiente_decision"] = "Objetivo cumplido: se detiene la búsqueda"
             registro.append("Se alcanzó el número de opciones comprobadas solicitado; no se gastan más consultas.")
             break
@@ -337,6 +343,7 @@ def planificar_con_alternativas(
     cliente, consultar, origen, fechas, preferencias, adultos, presupuesto, *,
     margen=None, origen_fijo=False, imprescindibles="", experiencia=(), objetivo_opciones=3, equipo=False,
     medios=("avion",), progreso=None, ambito="cualquiera", continente="cualquiera",
+    max_transporte=None, max_alojamiento=None, buscar_ahorro=False,
 ):
     """Conserva las condiciones originales y etiqueta cualquier cambio de búsqueda."""
     autorizados = destinos_del_ambito(origen, ambito, medios, continente)
@@ -363,6 +370,7 @@ def planificar_con_alternativas(
             planes, pasos, primero = agentes.planificar(
                 salida, fechas, criterios, adultos, presupuesto, margen=margen,
                 intentos=maximo, objetivo=objetivo_opciones, experiencia=experiencia,
+                max_transporte=max_transporte, max_alojamiento=max_alojamiento, buscar_ahorro=buscar_ahorro,
             )
             consultas_equipo += agentes.consultas
             decisiones_equipo += agentes.llamadas_modelo
@@ -386,6 +394,7 @@ def planificar_con_alternativas(
             )) if maximo > 1 else None,
             fechas=fechas, observaciones=observaciones, limite_intentos=maximo, conservar_pendientes=True,
             limite_total=presupuesto + margen, objetivo_opciones=objetivo_opciones, medios=medios, destinos_autorizados=autorizados,
+            max_transporte=max_transporte, max_alojamiento=max_alojamiento, buscar_ahorro=buscar_ahorro,
         )
         return [dict(plan, salida=salida, preferencias_omitidas=cambios) for plan in planes], pasos, primero
 
@@ -399,7 +408,8 @@ def planificar_con_alternativas(
     registro.append("Ningún plan comprobado encajó con el origen y el presupuesto iniciales.")
     if any(plan.get("impuestos_confirmados", True) and plan["total"] <= presupuesto + margen for plan in planes):
         registro.append("Hay una alternativa dentro del margen indicado. Se conservan origen y gustos.")
-        return planes, registro, primero
+        if not buscar_ahorro:
+            return planes, registro, primero
 
     aeropuertos = () if origen_fijo or "avion" not in medios else AEROPUERTOS_ALTERNATIVOS.get(origen, ())
     gustos = [parte.strip() for parte in re.split(r"[,;\n]", preferencias) if parte.strip()]
