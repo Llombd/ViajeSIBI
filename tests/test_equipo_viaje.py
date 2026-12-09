@@ -119,10 +119,17 @@ class TestEquipoViaje(unittest.TestCase):
             return datos
 
         equipo = EquipoViaje(cliente, ofertas)
-        planes, _, _ = equipo.planificar(
+        planes, traza, _ = equipo.planificar(
             "VLC", [(date(2027, 2, 1), date(2027, 2, 4))], "cultura", 2, 800, objetivo=1,
         )
         self.assertEqual([p["total"] for p in planes], [650, 900])
+        informe_hotel = next(i for i, paso in enumerate(traza) if paso.startswith("[Alojamiento → Coordinación]") and "700.00 €" in paso)
+        exceso = next(i for i, paso in enumerate(traza) if "supera el máximo autorizado en 100.00 €" in paso)
+        cambio = next(i for i, paso in enumerate(traza) if paso.startswith("[Destinos] Lisboa"))
+        recuperacion = next(i for i, paso in enumerate(traza) if "estancia 300.00 € = 650.00 €" in paso)
+        self.assertLess(informe_hotel, exceso)
+        self.assertLess(exceso, cambio)
+        self.assertLess(cambio, recuperacion)
         memoria_destinos = equipo.destinos.historial[-2]["content"]
         self.assertIn('"alojamiento_minimo": 700', memoria_destinos)
         self.assertIn('"total": 900', memoria_destinos)

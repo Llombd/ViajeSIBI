@@ -214,7 +214,7 @@ class TestInterfaz(unittest.TestCase):
         self.assertFalse(app.exception)
         self.assertFalse(app.text_input)
         self.assertIn("Oporto · 600.00 €", [titulo.value for titulo in app.subheader])
-        self.assertIn("Traza guardada", [elemento.value for elemento in app.markdown])
+        self.assertIn("1. Traza guardada", [elemento.value for elemento in app.markdown])
 
     def test_busqueda_simulada_usa_formulario_y_modelo_sin_serpapi(self):
         app = self.abrir()
@@ -287,7 +287,26 @@ class TestInterfaz(unittest.TestCase):
                          ["Planificar viaje", "Demostraciones", "Evaluación"])
         app.session_state["apartado_viajesibi"] = "Demostraciones"
         app.run()
-        self.assertEqual(app.radio[0].options, ["Búsquedas guardadas", "Búsqueda simulada"])
+        self.assertEqual(app.radio[0].options, [
+            "Replanteamiento paso a paso", "Búsquedas guardadas", "Búsqueda simulada",
+        ])
+
+    def test_demostracion_grabada_avanza_por_las_decisiones_sin_ollama_ni_api(self):
+        app = self.abrir()
+        app.session_state["apartado_viajesibi"] = "Demostraciones"
+        with (patch("src.interfaz_ofertas.ClienteOllama") as modelo,
+              patch("src.interfaz_ofertas.consultar_serpapi") as proveedor):
+            app.run()
+            paso = next(s for s in app.slider if s.label == "Último paso visible")
+            self.assertEqual(paso.value, 1)
+            self.assertFalse(any("Transporte → Coordinación**" in m.value for m in app.markdown))
+            paso.set_value(paso.max).run()
+            self.assertFalse(app.exception)
+            self.assertTrue(any("Transporte → Coordinación**" in m.value for m in app.markdown))
+            self.assertTrue(any("Alojamiento → Coordinación**" in m.value for m in app.markdown))
+            self.assertTrue(any("estancia 210.00 € = 500.00 €" in m.value for m in app.markdown))
+            modelo.assert_not_called()
+            proveedor.assert_not_called()
 
     def test_comparacion_real_se_guarda_y_reabre_sin_llamar_a_apis(self):
         from src.datos_viaje import DatosViaje

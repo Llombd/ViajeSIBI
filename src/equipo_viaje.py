@@ -134,8 +134,9 @@ class EquipoViaje:
         if eleccion in ("tren", "autobus"):
             nuevos = consultar_terrestre(self.consultar, ruta, eleccion)
             vuelos.extend(v for v in nuevos if v not in vuelos)
+            minimo = f" Desde {min(v[0] for v in nuevos):.2f} € para el grupo." if nuevos else ""
             self.informar(f"[Transporte → Coordinación] {MEDIOS_TRANSPORTE[eleccion]}: "
-                                 f"{len(nuevos)} opciones de ida y vuelta comprobadas.")
+                          f"{len(nuevos)} opciones de ida y vuelta comprobadas.{minimo}")
             return vuelos
 
         def elegir(opciones):
@@ -166,7 +167,8 @@ class EquipoViaje:
                 vuelos.append(vuelo)
         for paso in pasos:
             self.informar(f"[Transporte] {paso}")
-        self.informar(f"[Transporte → Coordinación] {len(vuelos)} vuelos completos comprobados.")
+        minimo = f" Desde {min(v[0] for v in vuelos):.2f} € para el grupo." if vuelos else ""
+        self.informar(f"[Transporte → Coordinación] {len(vuelos)} vuelos completos comprobados.{minimo}")
         return vuelos
 
     def actualizar_estancias(self, estado):
@@ -212,7 +214,14 @@ class EquipoViaje:
                 alojamiento = (*alojamiento, periodo)
             if alojamiento not in alojamientos:
                 alojamientos.append(alojamiento)
-        self.informar(f"[Alojamiento → Coordinación] {len(alojamientos)} estancias comprobadas.")
+        confirmadas = [a[0] for a in nuevos if a[2]]
+        if confirmadas:
+            precio = f" Desde {min(confirmadas):.2f} € con impuestos incluidos."
+        elif nuevos:
+            precio = f" Desde {min(a[0] for a in nuevos):.2f} € con impuestos pendientes."
+        else:
+            precio = ""
+        self.informar(f"[Alojamiento → Coordinación] {len(nuevos)} estancias en esta consulta.{precio}")
         return alojamientos
 
     def planificar(self, origen, fechas, gustos, adultos, presupuesto, margen=0,
@@ -223,6 +232,11 @@ class EquipoViaje:
         vistos = set()
         actual = None
         primer_total = None
+        self.informar(f"[Equipo] Salida desde {CIUDADES[origen]} para {adultos} adultos. "
+                      f"Presupuesto del grupo de {presupuesto:.2f} € y máximo con margen de {presupuesto + margen:.2f} €.")
+        for componente, tope in topes.items():
+            if tope is not None:
+                self.informar(f"[Equipo] Tope de {componente} de {tope:.2f} € para el grupo.")
         for _ in range(self.max_turnos):
             if self.consultas >= self.max_consultas or self.llamadas_modelo >= self.max_decisiones:
                 self.informar("[Coordinación] Se ha alcanzado el límite de búsqueda. Se conservan las opciones "
@@ -263,6 +277,10 @@ class EquipoViaje:
                 break
             try:
                 self.turnos += 1
+                if actual:
+                    c = actual["contexto"]
+                    self.informar(f"[Coordinación · contexto] {CIUDADES[c['destino']]} del {c['ida']} al {c['vuelta']}. "
+                                  "Acciones disponibles · " + " · ".join(acciones.values()))
                 accion = self.coordinador.decidir(acciones, {
                     "origen": origen, "adultos": adultos, "gustos": gustos,
                     "medios_permitidos": self.medios,
@@ -297,6 +315,7 @@ class EquipoViaje:
                         for i, periodo in enumerate(fechas) if (codigo, periodo) not in vistos
                     }
                     if not candidatos:
+                        self.informar("[Destinos → Coordinación] No quedan combinaciones autorizadas de ciudad y fechas.")
                         break
                     elegido = self.destinos.decidir(
                         {k: f"{CIUDADES[c]} · {a} a {b}" for k, (c, (a, b)) in candidatos.items()},
@@ -362,16 +381,23 @@ class EquipoViaje:
                         informes[-1]["impuestos_confirmados"] = mejor["impuestos_confirmados"]
                         informes[-1].update({campo: mejor[campo] for campo in ("total", "vuelo", "alojamiento")})
                         informes[-1]["diagnostico"] = {"estado": "con_ofertas"}
+                        etiqueta = "Coste comprobado" if mejor["impuestos_confirmados"] else "Total provisional (impuestos pendientes)"
                         self.informar(
-                            f"[Coordinación] Coste comprobado: {MEDIOS_TRANSPORTE[mejor['medio_transporte']]} "
+                            f"[Coordinación] {etiqueta} · {CIUDADES[c['destino']]} del {c['ida']} al {c['vuelta']} · "
+                            f"{MEDIOS_TRANSPORTE[mejor['medio_transporte']]} "
                             f"{mejor['vuelo']:.2f} € + "
                             f"estancia {mejor['alojamiento']:.2f} € = {mejor['total']:.2f} €."
                         )
                         if mejor["total"] > presupuesto + margen:
                             self.informar(
-                                "[Coordinación] La combinación supera el máximo autorizado; "
-                                "se pueden revisar vuelos, estancia, destino o fechas permitidas."
+                                f"[Coordinación] La combinación supera el máximo autorizado en "
+                                f"{mejor['total'] - presupuesto - margen:.2f} €."
                             )
+                        elif mejor["total"] > presupuesto:
+                            self.informar("[Coordinación] La combinación queda dentro del margen autorizado.")
+                        elif mejor["impuestos_confirmados"]:
+                            self.informar(f"[Coordinación] La combinación deja {presupuesto - mejor['total']:.2f} € "
+                                          "de margen respecto al presupuesto base.")
                         if primer_total is None:
                             primer_total = mejor["total"]
                         planes = [p for p in planes if not (

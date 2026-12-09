@@ -11,8 +11,15 @@ Qwen3:4b ejecutado en Ollama local. Ofertas ficticias generadas por el proveedor
 
 ## Cómo enseñarlas
 
-Para enseñar la aplicación sin comparar métodos, entra en **Demostraciones →
-Búsquedas guardadas**. Hay cuatro entradas con el prefijo **Simulación**:
+Abre **Demostraciones → Replanteamiento paso a paso** para reproducir el caso
+de 600 € desde el informe del repositorio. Funciona sin claves, Ollama ni una
+base de datos previa. Avanza **Último paso visible** para seguir los encargos,
+las respuestas de cada especialista y las sumas del equipo. Madrid costó 668 €
+en la primera ventana y 776 € en la segunda. Barcelona bajó el total a 500 €.
+La tabla permite comparar los tres intentos con el mismo presupuesto.
+
+Si generaste y guardaste los cuatro casos en la base local, en **Demostraciones →
+Búsquedas guardadas** aparecen con el prefijo **Simulación**:
 Valencia / 1200 €, Valencia / 600 €, León / 100 € y Bilbao / 1800 €.
 Muestran las búsquedas del equipo ya ejecutadas en esta tanda, con vuelos,
 alojamientos y decisiones originales. No son ejecuciones nuevas ni ofertas reales.

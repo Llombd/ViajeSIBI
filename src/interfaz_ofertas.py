@@ -2,7 +2,9 @@
 
 from collections import Counter
 from datetime import date, timedelta
+import json
 import os
+from pathlib import Path
 import re
 from urllib.parse import urlencode
 from uuid import uuid4
@@ -111,11 +113,14 @@ def mostrar_ofertas():
             mostrar_formulario()
     elif demos.open:
         with demos:
-            st.caption("Reproduce una búsqueda guardada o ejecuta el mismo equipo con datos ficticios sin gastar API.")
-            modo = st.radio("Qué quieres mostrar", ("Búsquedas guardadas", "Búsqueda simulada"), horizontal=True)
+            modo = st.radio("Qué quieres mostrar", (
+                "Replanteamiento paso a paso", "Búsquedas guardadas", "Búsqueda simulada",
+            ), horizontal=True)
             if modo == "Búsqueda simulada":
                 st.warning("Qwen3 planifica con transporte, alojamientos y precios ficticios, sin usar las APIs.")
                 mostrar_formulario(simulada=True)
+            elif modo == "Replanteamiento paso a paso":
+                mostrar_demo_replanteamiento()
             else:
                 mostrar_demostraciones(modo)
     elif evaluacion.open:
@@ -356,15 +361,17 @@ def mostrar_formulario(simulada=False, comparar=False):
             DatosViaje().guardar_prioridades_ofertas(perfil_actualizado)
             st.session_state.perfil_ofertas = perfil_actualizado
         try:
-            with st.status("Comparando métodos…" if comparar else "El equipo está buscando tu viaje…", expanded=True) as estado:
-                actividad = st.empty()
-                ultimos_pasos = []
+            with st.status("Comparando métodos…" if comparar else "Actividad de los agentes", expanded=True) as estado:
+                with st.container(height=280):
+                    actividad = st.empty()
+                pasos_en_vivo = []
 
                 def mostrar_progreso(texto):
                     # Solo acciones y resultados del sistema; nunca razonamiento
                     # interno, peticiones completas ni credenciales.
-                    ultimos_pasos.append(texto)
-                    actividad.text("\n".join(ultimos_pasos[-6:]))
+                    pasos_en_vivo.append(texto)
+                    actividad.text("\n".join(pasos_en_vivo))
+                    estado.update(label=texto)
 
                 terrestre = ClienteTransporteReal(clave_terrestre.strip(), max_consultas=24 if comparar else 12)
 
@@ -523,8 +530,50 @@ def mostrar_comparacion(resultados, presupuesto, simulada=True):
         st.info("Qwen3 solo propuso una búsqueda. En este caso no hubo un segundo intento que replantear.")
     for nombre, _, _, traza in resultados:
         with st.expander(f"Ver decisiones · {nombre}"):
-            for paso in traza:
-                st.write(paso)
+            mostrar_traza(traza)
+
+
+def mostrar_traza(registro, paso_a_paso=False):
+    """Reproduce la traza original en orden, incluidos los guardados anteriores."""
+    hasta = len(registro)
+    if paso_a_paso and hasta > 1:
+        hasta = st.slider("Último paso visible", 1, hasta, 1, help="Avanza para ver qué recibió cada agente y qué hizo después.")
+        st.info(registro[hasta - 1])
+    with st.container(height=320 if hasta > 5 else "content"):
+        for numero, paso in enumerate(registro[:hasta], 1):
+            rol, separador, mensaje = paso.partition("] ")
+            if rol.startswith("[") and separador:
+                st.markdown(f"**{numero}. {rol[1:]}**  \n{mensaje}")
+            else:
+                st.write(f"{numero}. {paso}")
+
+
+def mostrar_demo_replanteamiento():
+    ruta = Path(__file__).resolve().parents[1] / "evals" / "demostraciones_20261116T003418Z-8cfcfb89.json"
+    with ruta.open(encoding="utf-8") as archivo:
+        informe = json.load(archivo)
+    caso = next(c for c in informe["casos"] if c["id"] == "demo-20261116T003418Z-8cfcfb89-2")
+    _, observaciones, planes, registro = caso["resultados"][1]
+    st.info("Ejecución grabada de Qwen3:4b del 16 de noviembre de 2026 con tarifas simuladas. "
+            "Puedes recorrer las decisiones sin iniciar Ollama ni consultar las APIs.")
+    st.write("El equipo revisó primero las fechas de Madrid y después cambió a Barcelona. "
+             "El total bajó de 668 € a 500 €, dentro del presupuesto de 600 €.")
+    st.table([
+        {
+            "Destino": CIUDADES[intento["aeropuerto"]],
+            "Fechas": f"{intento['ida']} a {intento['vuelta']}",
+            "Transporte": f"{intento['vuelo']:.0f} €",
+            "Alojamiento": f"{intento['alojamiento']:.0f} €",
+            "Total": f"{intento['total']:.0f} €",
+            "Respecto a 600 €": f"{intento['total'] - caso['presupuesto']:+.0f} €",
+        }
+        for intento in observaciones
+    ])
+    for plan in planes:
+        for campo in ("ida_fecha", "vuelta_fecha"):
+            plan[campo] = date.fromisoformat(plan[campo])
+    resultado = planes, registro, observaciones[0]["total"], caso["presupuesto"], caso["origen"], caso["adultos"], 0, caso["id"]
+    mostrar_resultado(resultado, demostracion=True, ficticia=True, paso_a_paso=True)
 
 
 def mostrar_demostraciones(origen_demo):
@@ -570,8 +619,12 @@ def mostrar_demostraciones(origen_demo):
     mostrar_resultado(resultado, demostracion=True, ficticia=simulada)
 
 
-def mostrar_resultado(resultado, demostracion=False, ficticia=False):
+def mostrar_resultado(resultado, demostracion=False, ficticia=False, paso_a_paso=False):
     planes, registro, primer_total, limite, salida, personas, margen, busqueda = resultado
+    if registro:
+        st.subheader("Trabajo del equipo de agentes")
+        st.caption("Sigue los encargos de Coordinación, las decisiones de los especialistas y los datos que devuelven.")
+        mostrar_traza(registro, paso_a_paso=paso_a_paso)
     planes = sorted(planes, key=lambda plan: plan["total"])
     st.subheader(f"Opciones desde {CIUDADES[salida]}")
     maximo = limite + margen
@@ -629,14 +682,6 @@ def mostrar_resultado(resultado, demostracion=False, ficticia=False):
                      f"la primera propuesta ({primer_total:.2f} €).")
         else:
             st.write("La primera propuesta ya era la más económica entre las consultadas.")
-    trabajo_equipo = any(paso.startswith("[Coordinación]") for paso in registro)
-    if trabajo_equipo:
-        st.markdown("**Trabajo del equipo de agentes**")
-        st.caption("Cada línea muestra la decisión de un especialista o el informe que recibió Coordinación.")
-    with st.expander("Qué se consultó y cómo se eligieron las combinaciones",
-                     expanded=False):
-        for paso in registro:
-            st.write(paso)
 
 
 
