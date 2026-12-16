@@ -34,7 +34,9 @@ de presupuesto de grupo.
 
 ## Cómo trabajan los agentes
 
-Los cuatro roles utilizan el mismo Qwen3 con instrucciones e historiales propios:
+Los cuatro roles utilizan el mismo Qwen3. Cada llamada combina las instrucciones
+del rol con los datos de la decisión actual y, cuando corresponde, incorpora
+los resultados de los pasos anteriores.
 
 | Agente | Responsabilidad |
 | --- | --- |
@@ -51,6 +53,40 @@ visible al terminar. Muestra los datos que entran en la decisión, las acciones
 disponibles, los encargos entre roles y los precios que devuelven las herramientas.
 Activa **Revisar la actividad paso a paso** para seguir cómo esos resultados
 llevan al siguiente encargo.
+
+### Ejemplo de coordinación
+
+Este diagrama resume la búsqueda simulada que se puede reproducir en
+**Demostraciones → Replanteamiento paso a paso**. Los importes son para el grupo.
+
+```mermaid
+sequenceDiagram
+    participant Web as Streamlit
+    participant C as Coordinación
+    participant D as Destinos
+    participant T as Transporte
+    participant A as Alojamiento
+    participant P as Herramientas Python
+    Web->>C: Solicitud con presupuesto de 600 €
+    C->>D: Pedir ciudad y fechas
+    D-->>C: Proponer Madrid
+    C->>T: Comprobar ida y vuelta
+    T->>P: Buscar vuelos por precio
+    P-->>T: Devolver tarifas de ida y vuelta
+    T-->>C: Informar del transporte desde 338 €
+    C->>A: Buscar una estancia para completar el viaje
+    A->>P: Buscar estancias por precio
+    P-->>A: Devolver tarifas de alojamiento
+    A-->>C: Informar de la estancia desde 330 €
+    Note over C,P: Python combina las ofertas. Total de 668 €
+    C->>D: Pedir otra combinación al superar los 600 €
+    D-->>C: Proponer Madrid en otras fechas
+    Note over C,P: Se comprueban transporte y estancia. Total de 776 €
+    C->>D: Pedir otra combinación
+    D-->>C: Proponer Barcelona
+    Note over C,P: Se comprueban transporte y estancia. Total de 500 €
+    C-->>Web: Mostrar los resultados y la traza
+```
 
 Cada búsqueda del equipo tiene hasta 12 consultas de herramientas, 25 decisiones
 del modelo y 14 turnos de coordinación en total, incluidas las alternativas de salida
@@ -181,7 +217,9 @@ Qwen3 ejecutó ambos métodos con ofertas ficticias. Los importes son por grupo.
 El agente único cumplió el presupuesto en los tres casos y el equipo, en uno.
 Ambos hicieron 12 consultas lógicas de datos por caso. El agente único hizo
 3 llamadas a Qwen3 y el equipo, 18. Estos resultados corresponden a los tres
-encargos simulados de esa tanda. El [README de evaluación](evals/README.md)
+encargos simulados de esa tanda. En los tres, el equipo dedicó cuatro consultas
+a probar Madrid en otras fechas y obtuvo el mismo importe. El agente único
+exploró otras ciudades tras obtener un total completo. El [README de evaluación](evals/README.md)
 recoge el protocolo, las comprobaciones y la comparación anterior de noviembre.
 
 ## Explicación de las propuestas

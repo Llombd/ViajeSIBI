@@ -97,7 +97,7 @@ fallos de prueba; queda un aviso de inicialización duplicada del campo Noches.
   incompleta, no una batería de tres casos terminada ni evidencia de superioridad
   del equipo. No se ha repetido la batería ni consumido APIs reales en este cierre.
 
-El guion vigente es `guia_demostraciones_2026-11-16.md`. El laboratorio de aprendizaje
+El guion de la revisión de noviembre está en `guia_demostraciones_2026-11-16.md`. El laboratorio de aprendizaje
 retirado permanece únicamente en el archivo histórico. Los datos del catálogo de
 Terminal y sus pruebas siguen siendo necesarios mientras se conserve ese modo.
 
