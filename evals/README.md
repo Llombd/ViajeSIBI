@@ -33,6 +33,9 @@ Ambos comandos requieren Ollama y tardan varios minutos. No consumen las APIs.
 
 ## Evidencia conservada
 
+- [Evaluación del 11 de diciembre](resultado_equipo_2026-12-11.json): los tres
+  casos se completaron con Qwen3 real y ofertas ficticias. Los resultados y el
+  ensayo de la interfaz se resumen al final de esta página.
 - [Cuatro casos del 16 de noviembre](guia_demostraciones_2026-11-16.md): presupuestos
   holgado, ajustado, insuficiente y un grupo de cuatro. En los tres casos con viaje
   válido el agente único obtuvo menor precio que el equipo.
@@ -117,3 +120,28 @@ histórico, pero sus cifras no corresponden a esta versión.
   utilizó 12 consultas de datos por caso; el agente único 3 decisiones y el
   equipo 18. Se conservan también en Evaluación → Comparaciones guardadas.
   El equipo no mejoró el precio en esta tanda. No hubo consultas a APIs reales.
+
+## Comprobación de entrega, 11 de diciembre de 2026
+
+Se verificó la instalación editable y pasaron 266 pruebas sin omisiones.
+En un Mac con Ollama 0.40.21, una búsqueda simulada desde la interfaz, para
+dos adultos desde Valencia del 2 al 5 de marzo de 2027, completó 12 consultas
+de datos y 20 llamadas a Qwen3 en 13,4 segundos. El mejor resultado simulado
+fue Madrid por 618 EUR (288 de transporte y 330 de estancia). La traza muestra
+la revisión de alojamiento y las dos propuestas posteriores.
+
+La [comparación actual](resultado_equipo_2026-12-11.json) repite los tres casos
+del 29 de noviembre con el código de entrega y datos ficticios.
+
+| Origen | Presupuesto del grupo | Agente único | Equipo |
+| --- | ---: | ---: | ---: |
+| Valencia | 600 EUR | 470 EUR | 618 EUR |
+| León | 500 EUR | 488 EUR | 584 EUR |
+| Bilbao | 700 EUR | 478 EUR | 574 EUR |
+
+El agente único cumplió el presupuesto en los tres casos y el equipo en uno.
+Por caso, ambos hicieron 12 consultas de datos. El agente único hizo 3 llamadas
+al modelo y el equipo 18. Las huellas del informe coinciden con el código
+evaluado y cada total coincide con transporte más estancia. Un fallo que
+interrumpa un método queda identificado en el informe y el comando termina
+con código distinto de cero. No se hicieron consultas a proveedores reales.

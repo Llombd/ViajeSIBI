@@ -5,9 +5,21 @@ Proyecto universitario de búsqueda de viajes con Python, Streamlit, Ollama y
 presupuesto y preferencias. El equipo propone destinos y consulta transporte y
 alojamiento para comparar el **coste conjunto del viaje**.
 
-El objetivo es encontrar opciones económicas entre las consultadas que respeten
-las condiciones. No garantiza el precio mínimo de todo el mercado ni que el
-equipo consiga mejores resultados que un agente único.
+El objetivo es encontrar el viaje completo más económico entre las opciones
+comprobadas que respeten las condiciones del grupo.
+
+## Entrega del 22 de diciembre de 2026
+
+| Material | Dónde encontrarlo |
+| --- | --- |
+| Memoria de 17 páginas | [Descargar el documento de Word](entrega-22-diciembre/Memoria%20ViajeSIBI%20-%2017%20p%C3%A1ginas.docx) |
+| Presentación de 18 diapositivas | [Descargar el PowerPoint](entrega-22-diciembre/Presentaci%C3%B3n%20ViajeSIBI.pptx) |
+| Vídeo de la defensa | Pendiente de grabación. Duración prevista de unos 30 minutos, con un máximo de 40. |
+
+La memoria desarrolla la planificación, el control y la innovación en
+ViajeSIBI. La defensa incluye una demostración que reproduce una búsqueda
+archivada, con el cambio de Madrid a Barcelona para ajustar el viaje a 600 €
+de presupuesto de grupo.
 
 ## Qué hace la aplicación
 
@@ -34,7 +46,11 @@ Los cuatro roles utilizan el mismo Qwen3 con instrucciones e historiales propios
 El coordinador recibe los resultados antes de elegir el siguiente encargo. Puede
 volver a un especialista o pedir otra propuesta, sin una secuencia fija de
 herramientas. Python ejecuta las consultas, valida los datos y combina los costes.
-Las trazas muestran decisiones y resultados, no razonamiento interno del modelo.
+La sección **Actividad de los agentes** se actualiza durante la búsqueda y queda
+visible al terminar. Muestra los datos que entran en la decisión, las acciones
+disponibles, los encargos entre roles y los precios que devuelven las herramientas.
+Activa **Revisar la actividad paso a paso** para seguir cómo esos resultados
+llevan al siguiente encargo.
 
 Cada búsqueda del equipo tiene hasta 12 consultas de herramientas, 25 decisiones
 del modelo y 14 turnos de coordinación en total, incluidas las alternativas de salida
@@ -49,21 +65,24 @@ verificar. No se garantiza comprobar tres destinos ni todos los medios permitido
 Desde la carpeta del proyecto, con Python 3.10 o superior:
 
 ```bash
-cd /Users/lucia/Documents/viajeSIBI
 python3 -m venv .venv
 .venv/bin/python -m pip install -e '.[interfaz]'
-ollama pull qwen3:4b
 ```
 
-Si el entorno y el modelo ya están preparados, no repitas la instalación.
-Abre Ollama en el Mac o inicia `ollama serve` si no está activo. Después:
+Inicia Streamlit:
 
 ```bash
 .venv/bin/python -B -m streamlit run app.py --server.address 127.0.0.1 --server.port 8504
 ```
 
-Abre <http://127.0.0.1:8504/>. Qwen3 utiliza Ollama local, sin una API de pago para
-el modelo. Las búsquedas reales sí necesitan las claves y cuotas de sus proveedores.
+Abre <http://127.0.0.1:8504/>. Para ver la ejecución archivada, entra en
+**Demostraciones → Replanteamiento paso a paso** y usa el deslizador **Último
+paso visible**. Esta reproducción funciona sin Ollama ni claves.
+
+Para ejecutar búsquedas nuevas, abre Ollama en el Mac o inicia `ollama serve`
+en otra terminal. Si todavía necesitas descargar el modelo, ejecuta
+`ollama pull qwen3:4b`. Las búsquedas reales requieren las claves y cuotas de
+sus proveedores.
 
 ## Conexiones reales
 
@@ -106,7 +125,7 @@ presentan ordenados por precio en tarjetas; los trayectos y las decisiones del
 equipo se pueden desplegar sin ocupar toda la pantalla.
 
 1. Indica ciudad de salida, ámbito y continente, disponibilidad y número de noches o fechas exactas.
-2. Introduce adultos, presupuesto por persona y margen que aceptarías.
+2. Introduce adultos, presupuesto por persona y margen que aceptarías. Puedes fijar topes para el transporte de ida y vuelta y para la estancia del grupo.
 3. Añade gustos opcionales y marca los que quieres conservar al buscar alternativas.
 4. Elige filtros de alojamiento y medios de transporte permitidos.
 5. Pulsa **Encontrar opciones**. Un panel de actividad muestra las acciones y los
@@ -124,8 +143,9 @@ preferencia persistente; no entrena Qwen3 ni aprende automáticamente cualquier 
 
 ### Demostraciones
 
-Solo hay dos opciones:
-
+- **Replanteamiento paso a paso:** reproduce desde el repositorio una búsqueda
+  grabada con Qwen3 y datos ficticios. Permite recorrer los pasos sin Ollama ni
+  claves. El equipo cambia primero las fechas de Madrid y después prueba Barcelona.
 - **Búsquedas guardadas:** reproduce resultados y decisiones sin Ollama ni APIs.
   Los precios corresponden a la consulta original. Las simulaciones se identifican.
 - **Búsqueda simulada:** ejecuta el mismo equipo con Qwen3 y ofertas ficticias, sin
@@ -149,13 +169,20 @@ Qwen3, condiciones y límites de consultas. Puedes ejecutar una comparación rea
 simulada y guardar su resultado. **Comparaciones guardadas** conserva también las
 mediciones antiguas con sus nombres y trazas originales.
 
-Se muestran coste conjunto, viajes dentro del presupuesto, consultas y decisiones.
-Los resultados pueden favorecer a cualquiera de los métodos. En la evaluación
-final del 29 de noviembre, con Qwen3 real y ofertas ficticias, el agente único
-obtuvo mejor precio en los tres casos y cumplió el presupuesto en los tres;
-el equipo lo cumplió en uno. No se presenta esa tanda como superioridad del equipo.
+En la [comparación del 11 de diciembre de 2026](evals/resultado_equipo_2026-12-11.json),
+Qwen3 ejecutó ambos métodos con ofertas ficticias. Los importes son por grupo.
 
-Más detalles y comandos en [evals/README.md](evals/README.md).
+| Origen | Presupuesto | Agente único | Equipo |
+| --- | ---: | ---: | ---: |
+| Valencia | 600 € | 470 € | 618 € |
+| León | 500 € | 488 € | 584 € |
+| Bilbao | 700 € | 478 € | 574 € |
+
+El agente único cumplió el presupuesto en los tres casos y el equipo, en uno.
+Ambos hicieron 12 consultas lógicas de datos por caso. El agente único hizo
+3 llamadas a Qwen3 y el equipo, 18. Estos resultados corresponden a los tres
+encargos simulados de esa tanda. El [README de evaluación](evals/README.md)
+recoge el protocolo, las comprobaciones y la comparación anterior de noviembre.
 
 ## Explicación de las propuestas
 
@@ -247,12 +274,10 @@ pero conserva las comprobaciones de costes, presupuestos, filtros y guardados.
 - `tests/`: pruebas automáticas de las funciones que se mantienen.
 - `evals/`: evaluación actual, demostraciones e informes de referencia.
 - `evals/historico/`: mediciones anteriores conservadas, incluidos fallos y regresiones.
+- `entrega-22-diciembre/`: memoria y presentación de la defensa.
 - `output/pdf/`: diarios históricos incorporados antes de separar las entregas académicas.
 
-Los diarios semanales nuevos se preparan fuera del repositorio para entregarlos
-en OSF. GitHub conserva el código, las instrucciones y las evidencias técnicas de
-evaluación. Los diarios históricos ya registrados no implican que deban añadirse
-nuevas entregas aquí.
+Los diarios semanales y el resumen posterior se entregan en OSF.
 
 El prototipo de terminal con quince destinos ficticios se mantiene por compatibilidad
 (`.venv/bin/python -B -m src.main`). Su código usa `agent.py`, `tools.py`,
@@ -264,16 +289,9 @@ y la pantalla de defensa del proyecto para centrar la aplicación en buscar,
 revisar y evaluar viajes completos. Los informes y la base de datos existentes
 no se borran y los resultados históricos no se atribuyen a la versión actual.
 
-## Revisión semanal del 23 al 29 de noviembre
+## Comprobación técnica de la entrega
 
-La versión final de la revisión pasa **259 pruebas sin omisiones**. Se ha reforzado
-la lectura de respuestas incompletas de tren y autobús y el cierre al agotarse los
-límites, sin añadir agentes, pantallas ni proveedores. Los informes anteriores se
-conservan separados en `evals/historico`; no representan resultados actuales.
-El especialista de transporte decide qué búsqueda realizar; la herramienta
-compara hasta dos regresos y reserva una consulta para la estancia cuando falta.
-También se controlan decisiones JSON inválidas y se conservan resultados ante
-un fallo del modelo. Tras una primera tanda interrumpida, la evaluación final de
-Ollama completó los tres casos: el agente único consiguió mejor precio en todos.
-No hay evidencia de superioridad del equipo. El alcance, los resultados y el guion de defensa
-están en [la revisión de entrega](evals/cierre_proyecto_2026-11-29.md).
+El [registro del 11 de diciembre de 2026](evals/README.md#comprobación-de-entrega-11-de-diciembre-de-2026)
+documenta 266 pruebas automáticas sin omisiones y una búsqueda simulada desde
+la interfaz. La [revisión del 29 de noviembre](evals/cierre_proyecto_2026-11-29.md)
+conserva los resultados de esa fecha.
